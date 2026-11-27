@@ -1,0 +1,227 @@
+{
+  "_comment": [
+    "TabICL members (tabicl 2.2.0, checkpoint tabicl-classifier-v2-20260212.ckpt, n_estimators 8, batch_size 2; train/rank_tabicl/member.py).",
+    "Feature files = the exact stack features of the base stacks s3_vuwx / s3_vnmp (vote features + Phase 3 log-probabilities; 200000 x 143,",
+    "83 vote columns), written by train/rank_stack_lgbm/export_features.py with the families of 'features' (RECONSTRUCTED: the two original",
+    "commands were not saved; the calibration lines of runs/T2TAB/feat_*.log list exactly those ownchk files in that order).",
+    "Member command:  python -m train.rank_tabicl.member runs/T2TAB/feat_<feat>.npz NAME --ntrain N --seed S [extra] --device cuda:0",
+    "context = class-balanced random subsample of the training folds (seed*10+fold; seed*10+9 for the test fit).",
+    "'ref' = the stack the original printed for comparison only (no effect).  'extra' only sets GPU memory / prediction chunking.",
+    "Hardware: rented RTX 4090, one TabICL run per GPU at a time; 'seconds' = TAB_DONE line of runs/T2TAB/NAME.log; 'utc' = start/end in logs/tab.txt (11/24). 48k members about 13-22 min, 96k members about 19-55 min."
+  ],
+  "features": {
+    "vuwx": {
+      "stack_like": "s3_vuwx",
+      "families": [
+        "vu",
+        "vw",
+        "vx"
+      ],
+      "out": "runs/T2TAB/feat_vuwx.npz",
+      "reconstructed": true,
+      "made": "11/24 12:07 TW"
+    },
+    "vnmp": {
+      "stack_like": "s3_vnmp",
+      "families": [
+        "vn",
+        "vm",
+        "vp"
+      ],
+      "out": "runs/T2TAB/feat_vnmp.npz",
+      "reconstructed": true,
+      "made": "11/24 12:14 TW"
+    }
+  },
+  "members": [
+    {
+      "name": "tab_vuwx_s0",
+      "feat": "vuwx",
+      "ntrain": 48000,
+      "seed": 0,
+      "ref": "s3_vuwx",
+      "extra": "",
+      "oof": 0.7952,
+      "source": "typed by hand (RECONSTRUCTED from runs/T2S/tab_vuwx_s0/summary.json: ntrain 48000, nest 8, seed 0, feat_vuwx; log ref s3_vuwx)",
+      "seconds": 796
+    },
+    {
+      "name": "tab_vuwx_s1",
+      "feat": "vuwx",
+      "ntrain": 48000,
+      "seed": 1,
+      "ref": "s3_vuwx",
+      "extra": "",
+      "oof": 0.794,
+      "source": "up/x_tab.sh",
+      "utc": "04:35:53-04:49:58"
+    },
+    {
+      "name": "tab_vuwx_s2",
+      "feat": "vuwx",
+      "ntrain": 48000,
+      "seed": 2,
+      "ref": "s3_vuwx",
+      "extra": "",
+      "oof": 0.7947,
+      "source": "up/x_tab.sh",
+      "utc": "04:49:58-05:11:28"
+    },
+    {
+      "name": "tab_vuwx_s3",
+      "feat": "vuwx",
+      "ntrain": 48000,
+      "seed": 3,
+      "ref": "s3_vuwx",
+      "extra": "",
+      "oof": 0.7942,
+      "source": "up/x_tab.sh",
+      "utc": "05:11:28-05:25:48"
+    },
+    {
+      "name": "tab_vuwx_s4",
+      "feat": "vuwx",
+      "ntrain": 48000,
+      "seed": 4,
+      "ref": "s3_vuwx",
+      "extra": "",
+      "oof": 0.7955,
+      "source": "up/x_tab.sh",
+      "utc": "05:14:57-05:31:45"
+    },
+    {
+      "name": "tab96_vuwx_s0",
+      "feat": "vuwx",
+      "ntrain": 96000,
+      "seed": 0,
+      "ref": "s3_vuwx",
+      "extra": "--frac 0.30 --chunk 10000",
+      "oof": 0.7957,
+      "source": "up/x_tab2.sh",
+      "utc": "06:10:11-06:59:23"
+    },
+    {
+      "name": "tab96_vuwx_s1",
+      "feat": "vuwx",
+      "ntrain": 96000,
+      "seed": 1,
+      "ref": "s3_vuwx",
+      "extra": "--frac 0.30 --chunk 10000",
+      "oof": 0.7946,
+      "source": "up/x_tab2.sh",
+      "utc": "07:05:22-07:27:00"
+    },
+    {
+      "name": "tab96_vuwx_s2",
+      "feat": "vuwx",
+      "ntrain": 96000,
+      "seed": 2,
+      "ref": "s3_vuwx",
+      "extra": "--frac 0.30 --chunk 10000",
+      "oof": 0.7954,
+      "source": "up/x_tab2.sh",
+      "utc": "07:49:44-08:40:34"
+    },
+    {
+      "name": "tab96_vuwx_s3",
+      "feat": "vuwx",
+      "ntrain": 96000,
+      "seed": 3,
+      "ref": "s3_vuwx",
+      "extra": "--frac 0.30 --chunk 10000",
+      "oof": 0.7946,
+      "source": "up/x_tab2.sh",
+      "utc": "07:52:53-08:26:32"
+    },
+    {
+      "name": "tab_vnmp_s0",
+      "feat": "vnmp",
+      "ntrain": 48000,
+      "seed": 0,
+      "ref": "s3_vnmp",
+      "extra": "",
+      "oof": 0.7881,
+      "source": "typed by hand ('vnmp s0 (direct)', project log 11/24 12:40 TW; RECONSTRUCTED from runs/T2S/tab_vnmp_s0/summary.json)",
+      "seconds": 928
+    },
+    {
+      "name": "tab_vnmp_s1",
+      "feat": "vnmp",
+      "ntrain": 48000,
+      "seed": 1,
+      "ref": "s3_vnmp",
+      "extra": "",
+      "oof": 0.7872,
+      "source": "up/x_tab.sh",
+      "utc": "04:41:05-04:57:58"
+    },
+    {
+      "name": "tab_vnmp_s2",
+      "feat": "vnmp",
+      "ntrain": 48000,
+      "seed": 2,
+      "ref": "s3_vnmp",
+      "extra": "",
+      "oof": 0.7876,
+      "source": "up/x_tab.sh",
+      "utc": "04:57:58-05:14:57"
+    },
+    {
+      "name": "tab_vnmp_s3",
+      "feat": "vnmp",
+      "ntrain": 48000,
+      "seed": 3,
+      "ref": "s3_vnmp",
+      "extra": "",
+      "oof": 0.7877,
+      "source": "up/x_tab.sh",
+      "utc": "05:25:48-05:39:54"
+    },
+    {
+      "name": "tab96_vnmp_s0",
+      "feat": "vnmp",
+      "ntrain": 96000,
+      "seed": 0,
+      "ref": "s3_vnmp",
+      "extra": "--frac 0.30 --chunk 10000",
+      "oof": 0.7881,
+      "source": "up/x_tab2.sh",
+      "utc": "06:10:11-07:05:22"
+    },
+    {
+      "name": "tab96_vnmp_s1",
+      "feat": "vnmp",
+      "ntrain": 96000,
+      "seed": 1,
+      "ref": "s3_vnmp",
+      "extra": "--frac 0.30 --chunk 10000",
+      "oof": 0.7875,
+      "source": "up/x_tab2.sh",
+      "utc": "06:59:23-07:49:40"
+    },
+    {
+      "name": "tab96_vnmp_s2",
+      "feat": "vnmp",
+      "ntrain": 96000,
+      "seed": 2,
+      "ref": "s3_vnmp",
+      "extra": "--frac 0.30 --chunk 10000",
+      "oof": 0.7876,
+      "source": "up/x_tab2.sh",
+      "utc": "07:27:03-07:45:55"
+    },
+    {
+      "name": "tab96_vnmp_s3",
+      "feat": "vnmp",
+      "ntrain": 96000,
+      "seed": 3,
+      "ref": "s3_vnmp",
+      "extra": "--frac 0.30 --chunk 10000",
+      "oof": 0.7873,
+      "source": "up/x_tab2.sh",
+      "utc": "08:26:32-09:06:22"
+    }
+  ],
+  "chains_note": "The job lists passed to x_tab.sh / x_tab2.sh were not saved; logs/tab.txt shows which GPU ran which member. The order of the members does not change their output (each run is seeded).",
+  "families": "configs/final.json tab_families (tab_fam.py: equal-weight mean of the member P_stack)"
+}

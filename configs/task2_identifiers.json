@@ -1,0 +1,519 @@
+{
+  "_comment": [
+    "The 11 opponent-identifier families used by the final stacks (train/rank_identifier_votes/run_family.py).  Fold k trains on the labelled player's own moves",
+    "(cache nh_own) of the games outside game fold k (aicup_go.games.game_fold) and then writes three vote files (top-30 classes):",
+    "  runs/T2X/<fam>_train_f<k>.npz  : opponent side (nh_opp, --side opp) of the training games of fold k (never seen by this model)",
+    "  runs/T2X/<fam>_ownchk_f<k>.npz : own side of the same games (truth known) -> temperature calibration of the stacks",
+    "  runs/T2X/<fam>_test_f<k>.npz   : opponent side of every test-bundle game (nht_opp)",
+    "train_args: exact arguments of train.hsl3_identifier.train ({k} = fold, {vram}/{threads} = per-fold resources below; both only cap GPU memory / CPU threads).",
+    "Evidence: the 'args' dict stored in every kept checkpoint (configs/evidence/task2_ckpt_args.txt) and the launch scripts named in 'source'.",
+    "original_trainer: the competition script that trained the family (hsl3_train.py = AdamW, hsl3_train_mu.py = Muon, hsl3_train_lz.py = Muon + LZ35 [+ pseudo]);",
+    "all three are the one refactored trainer (tests/equivalence/test_hsl3_identifier.py)."
+  ],
+  "families": {
+    "va": {
+      "prefix": "ida",
+      "nfold": 2,
+      "optimizer": "AdamW",
+      "seed": 0,
+      "train_args": "--shards nh_own --nohsl 1 --all_players 1 --nfold 2 --fold {k} --vram {vram} --d 128 --layers 4 --heads 4 --emb 128 --L 120 --epochs 24",
+      "extra_features": "moves + 3x3 / radius-2 shape codes (extras 1), no HumanSL",
+      "folds": {
+        "0": {
+          "vram": 3.0,
+          "threads": 6,
+          "hardware": "workstation RTX 5060 8 GB",
+          "seconds": 1182
+        },
+        "1": {
+          "vram": 3.0,
+          "threads": 6,
+          "hardware": "workstation RTX 5060 8 GB",
+          "seconds": 1210
+        }
+      },
+      "source": "t2id_a.sh (train + train/test votes); ownchk_f1: t1b.sh; ownchk_f0: command not saved (reconstructed = same form)",
+      "weights_kept": [
+        "ida_f0.pt",
+        "ida_f1.pt"
+      ],
+      "used_in": [
+        "vabc*",
+        "vabcde*"
+      ],
+      "seconds_source": "'total N s' line of runs/T2X/log/ida_f<k>.log (workstation); Colab folds not logged",
+      "original_trainer": "hsl3_train.py"
+    },
+    "vb": {
+      "prefix": "idb",
+      "nfold": 3,
+      "optimizer": "AdamW",
+      "seed": 0,
+      "train_args": "--shards nh_own --nohsl 1 --all_players 1 --nfold 3 --fold {k} --vram {vram} --threads {threads} --d 256 --layers 6 --heads 8 --emb 256 --L 160 --epochs 20",
+      "extra_features": "moves + shapes, no HumanSL",
+      "folds": {
+        "0": {
+          "vram": 14,
+          "threads": 6,
+          "hardware": "Colab L4",
+          "seconds": null
+        },
+        "1": {
+          "vram": 5.0,
+          "threads": 6,
+          "hardware": "workstation RTX 5060 8 GB",
+          "seconds": 5925
+        },
+        "2": {
+          "vram": 5.0,
+          "threads": 6,
+          "hardware": "workstation RTX 5060 8 GB",
+          "seconds": 5821
+        }
+      },
+      "source": "Colab x_idb.sh (fold 0), t2id_b1.sh (fold 1), t2id_b2.sh (fold 2)",
+      "weights_kept": [
+        "idb_f1.pt",
+        "idb_f2.pt"
+      ],
+      "weights_missing": [
+        "idb_f0.pt"
+      ],
+      "used_in": [
+        "vabc*",
+        "vabcde*"
+      ],
+      "seconds_source": "'total N s' line of runs/T2X/log/idb_f<k>.log (workstation); Colab folds not logged",
+      "original_trainer": "hsl3_train.py"
+    },
+    "vc": {
+      "prefix": "idc",
+      "nfold": 3,
+      "optimizer": "AdamW",
+      "seed": 7,
+      "train_args": "--shards nh_own --nohsl 1 --all_players 1 --nfold 3 --fold {k} --vram {vram} --threads {threads} --d 384 --layers 6 --heads 8 --emb 256 --L 192 --epochs 16 --seed 7",
+      "extra_features": "moves + shapes, no HumanSL",
+      "folds": {
+        "0": {
+          "vram": 14,
+          "threads": 6,
+          "hardware": "Colab L4",
+          "seconds": null
+        },
+        "1": {
+          "vram": 14,
+          "threads": 6,
+          "hardware": "Colab L4",
+          "seconds": null
+        },
+        "2": {
+          "vram": 5.0,
+          "threads": 6,
+          "hardware": "workstation RTX 5060 8 GB",
+          "seconds": 7658
+        }
+      },
+      "source": "Colab x_idc.sh (folds 0, 1), t2id_c2.sh (fold 2)",
+      "weights_kept": [
+        "idc_f2.pt"
+      ],
+      "weights_missing": [
+        "idc_f0.pt",
+        "idc_f1.pt"
+      ],
+      "used_in": [
+        "vabc*",
+        "vabcde*"
+      ],
+      "seconds_source": "'total N s' line of runs/T2X/log/idc_f<k>.log (workstation); Colab folds not logged",
+      "original_trainer": "hsl3_train.py"
+    },
+    "vd": {
+      "prefix": "idd",
+      "nfold": 3,
+      "optimizer": "AdamW",
+      "seed": 11,
+      "train_args": "--shards nh_own --nohsl 1 --all_players 1 --nfold 3 --fold {k} --vram {vram} --threads {threads} --d 512 --layers 6 --heads 8 --emb 256 --L 192 --epochs 16 --seed 11",
+      "extra_features": "moves + shapes, no HumanSL",
+      "folds": {
+        "0": {
+          "vram": 14,
+          "threads": 6,
+          "hardware": "unknown (\u5f85\u67e5)",
+          "seconds": null,
+          "reconstructed": true
+        },
+        "1": {
+          "vram": 14,
+          "threads": 6,
+          "hardware": "unknown (\u5f85\u67e5)",
+          "seconds": null,
+          "reconstructed": true
+        },
+        "2": {
+          "vram": 14,
+          "threads": 6,
+          "hardware": "Colab L4",
+          "seconds": null
+        }
+      },
+      "source": "Colab x_vd2.sh (fold 2); folds 0 and 1 ran on another machine, script not kept (assumed identical arguments)",
+      "weights_kept": [],
+      "weights_missing": [
+        "idd_f0.pt",
+        "idd_f1.pt",
+        "idd_f2.pt"
+      ],
+      "used_in": [
+        "vabcde*"
+      ],
+      "original_trainer": "hsl3_train.py"
+    },
+    "ve": {
+      "prefix": "ide",
+      "nfold": 3,
+      "optimizer": "AdamW",
+      "seed": 23,
+      "train_args": "--shards nh_own --nohsl 1 --all_players 1 --nfold 3 --fold {k} --vram {vram} --threads {threads} --d 384 --layers 6 --heads 8 --emb 256 --L 256 --epochs 16 --seed 23",
+      "extra_features": "moves + shapes, no HumanSL",
+      "folds": {
+        "0": {
+          "vram": 14,
+          "threads": 6,
+          "hardware": "Colab L4 (source of fold 0 \u5f85\u67e5)",
+          "seconds": null
+        },
+        "1": {
+          "vram": 14,
+          "threads": 6,
+          "hardware": "Colab L4",
+          "seconds": null
+        },
+        "2": {
+          "vram": 14,
+          "threads": 6,
+          "hardware": "Colab L4",
+          "seconds": null
+        }
+      },
+      "source": "Colab x_ve3.sh",
+      "weights_kept": [],
+      "weights_missing": [
+        "ide_f0.pt",
+        "ide_f1.pt",
+        "ide_f2.pt"
+      ],
+      "used_in": [
+        "vabcde*"
+      ],
+      "original_trainer": "hsl3_train.py"
+    },
+    "vn": {
+      "prefix": "idn",
+      "nfold": 3,
+      "optimizer": "Muon (lr 0.02) + AdamW",
+      "seed": 8,
+      "train_args": "--shards nh_own --nohsl 1 --all_players 1 --nfold 3 --fold {k} --vram {vram} --threads {threads} --d 384 --layers 6 --heads 8 --emb 256 --L 192 --epochs 16 --seed 8 --optim muon --muon_lr 0.02",
+      "extra_features": "moves + shapes, no HumanSL",
+      "folds": {
+        "0": {
+          "vram": 7,
+          "threads": 6,
+          "hardware": "rented RTX 4090 (GPU 0, 3 folds side by side)",
+          "seconds": 6923
+        },
+        "1": {
+          "vram": 7,
+          "threads": 6,
+          "hardware": "rented RTX 4090 (GPU 0, 3 folds side by side)",
+          "seconds": 6951
+        },
+        "2": {
+          "vram": 7,
+          "threads": 6,
+          "hardware": "rented RTX 4090 (GPU 0, 3 folds side by side)",
+          "seconds": 6939
+        }
+      },
+      "source": "up/x_vid.sh (then slim_votes.py)",
+      "weights_kept": [
+        "idn_f0.pt",
+        "idn_f1.pt",
+        "idn_f2.pt"
+      ],
+      "used_in": [
+        "*nmp"
+      ],
+      "seconds_source": "'total N s' line of logs/idn_f<k>.log (training only; votes add a few minutes)",
+      "original_trainer": "hsl3_train_mu.py"
+    },
+    "vm": {
+      "prefix": "idm",
+      "nfold": 3,
+      "optimizer": "Muon (lr 0.02) + AdamW",
+      "seed": 7,
+      "train_args": "--shards nh_own --nohsl 1 --all_players 1 --nfold 3 --fold {k} --vram {vram} --threads {threads} --d 384 --layers 6 --heads 8 --emb 256 --L 192 --epochs 16 --seed 7 --optim muon --muon_lr 0.02",
+      "extra_features": "moves + shapes, no HumanSL",
+      "folds": {
+        "0": {
+          "vram": 7,
+          "threads": 4,
+          "hardware": "Colab L4 (t4)",
+          "seconds": null
+        },
+        "1": {
+          "vram": 7,
+          "threads": 4,
+          "hardware": "Colab L4 (t4)",
+          "seconds": null
+        },
+        "2": {
+          "vram": 7,
+          "threads": 4,
+          "hardware": "Colab L4 (t4)",
+          "seconds": null
+        }
+      },
+      "source": "x_t4id.sh (Colab t4, 11/23 about 09:28-16:29 TW, 3 folds side by side)",
+      "weights_kept": [
+        "idm_f0.pt",
+        "idm_f1.pt",
+        "idm_f2.pt"
+      ],
+      "used_in": [
+        "*nmp"
+      ],
+      "seconds_source": "not logged per fold; 3 folds side by side 11/23 about 09:28-16:29 TW (project log 11/23 16:55 TW)",
+      "original_trainer": "hsl3_train_mu.py"
+    },
+    "vp": {
+      "prefix": "idp",
+      "nfold": 5,
+      "optimizer": "Muon (lr 0.02) + AdamW",
+      "seed": 12,
+      "train_args": "--shards nh_own --nohsl 1 --all_players 1 --nfold 5 --fold {k} --vram {vram} --threads {threads} --d 384 --layers 6 --heads 8 --emb 256 --L 192 --epochs 16 --seed 12 --optim muon --muon_lr 0.02",
+      "extra_features": "moves + shapes, no HumanSL",
+      "folds": {
+        "0": {
+          "vram": 7,
+          "threads": 5,
+          "hardware": "rented RTX 4090",
+          "seconds": 8288
+        },
+        "1": {
+          "vram": 7,
+          "threads": 5,
+          "hardware": "rented RTX 4090",
+          "seconds": 8340
+        },
+        "2": {
+          "vram": 7,
+          "threads": 5,
+          "hardware": "rented RTX 4090",
+          "seconds": 8332
+        },
+        "3": {
+          "vram": 7,
+          "threads": 5,
+          "hardware": "rented RTX 4090",
+          "seconds": 8164
+        },
+        "4": {
+          "vram": 7,
+          "threads": 5,
+          "hardware": "rented RTX 4090",
+          "seconds": 8161
+        }
+      },
+      "source": "up/x_vp.sh (then slim_votes.py)",
+      "weights_kept": [
+        "idp_f0.pt",
+        "idp_f1.pt",
+        "idp_f2.pt",
+        "idp_f3.pt",
+        "idp_f4.pt"
+      ],
+      "used_in": [
+        "*nmp"
+      ],
+      "seconds_source": "'total N s' line of logs/idp_f<k>.log (training only; votes add a few minutes)",
+      "original_trainer": "hsl3_train_mu.py"
+    },
+    "vu": {
+      "prefix": "idu",
+      "nfold": 5,
+      "optimizer": "Muon (lr 0.02) + AdamW",
+      "seed": 12,
+      "train_args": "--shards nh_own --nohsl 1 --all_players 1 --nfold 5 --fold {k} --vram {vram} --threads {threads} --d 384 --layers 6 --heads 8 --emb 256 --L 192 --epochs 16 --seed 12 --optim muon --muon_lr 0.02 --gfeat runs/HSL3/cache/lz",
+      "extra_features": "moves + shapes + per-game LZ35 vector (805 numbers of the mover's side, team dataset)",
+      "folds": {
+        "0": {
+          "vram": 7,
+          "threads": 5,
+          "hardware": "rented RTX 4090",
+          "seconds": 8462
+        },
+        "1": {
+          "vram": 7,
+          "threads": 5,
+          "hardware": "rented RTX 4090",
+          "seconds": 8605
+        },
+        "2": {
+          "vram": 7,
+          "threads": 5,
+          "hardware": "rented RTX 4090",
+          "seconds": 8159
+        },
+        "3": {
+          "vram": 7,
+          "threads": 5,
+          "hardware": "rented RTX 4090",
+          "seconds": 8320
+        },
+        "4": {
+          "vram": 7,
+          "threads": 5,
+          "hardware": "rented RTX 4090",
+          "seconds": 8301
+        }
+      },
+      "source": "up/x_fam2.sh with FAM=vu PFX=idu SEED=12 NFOLD=5 TRAINER=hsl3_train_lz.py EMBED=hsl3_embed_lz.py XARGS='--gfeat runs/HSL3/cache/lz' (launch line not saved; values from logs/vu.txt BATCH_START and the checkpoint args)",
+      "weights_kept": [
+        "idu_f0.pt",
+        "idu_f1.pt",
+        "idu_f2.pt",
+        "idu_f3.pt",
+        "idu_f4.pt"
+      ],
+      "used_in": [
+        "*uwx"
+      ],
+      "seconds_source": "'total N s' line of logs/idu_f<k>.log (training only; votes add a few minutes)",
+      "original_trainer": "hsl3_train_lz.py"
+    },
+    "vw": {
+      "prefix": "idw",
+      "nfold": 5,
+      "optimizer": "Muon (lr 0.02) + AdamW",
+      "seed": 17,
+      "train_args": "--shards nh_own --nohsl 1 --all_players 1 --nfold 5 --fold {k} --vram {vram} --threads {threads} --d 384 --layers 6 --heads 8 --emb 256 --L 192 --epochs 16 --seed 17 --optim muon --muon_lr 0.02 --pseudo runs/T2X/pseudo_nmp.npz --pseudo_min 0.5 --gfeat runs/HSL3/cache/lz",
+      "extra_features": "as vu + pseudo-labelled opponent-side games (pseudo_nmp.npz from vn + vm + vp votes, p1 >= 0.5, about 185k games per fold)",
+      "needs": [
+        "runs/T2X/pseudo_nmp.npz (train.rank_identifier_votes.pseudo_labels)"
+      ],
+      "folds": {
+        "0": {
+          "vram": 7,
+          "threads": 5,
+          "hardware": "rented RTX 4090",
+          "seconds": 12290
+        },
+        "1": {
+          "vram": 7,
+          "threads": 5,
+          "hardware": "rented RTX 4090",
+          "seconds": 12392
+        },
+        "2": {
+          "vram": 7,
+          "threads": 5,
+          "hardware": "rented RTX 4090",
+          "seconds": 11685
+        },
+        "3": {
+          "vram": 7,
+          "threads": 5,
+          "hardware": "rented RTX 4090",
+          "seconds": 11663
+        },
+        "4": {
+          "vram": 7,
+          "threads": 5,
+          "hardware": "rented RTX 4090",
+          "seconds": 9221
+        }
+      },
+      "source": "up/x_vw.sh -> up/x_fam2.sh",
+      "weights_kept": [
+        "idw_f0.pt",
+        "idw_f1.pt",
+        "idw_f2.pt",
+        "idw_f3.pt",
+        "idw_f4.pt"
+      ],
+      "used_in": [
+        "*uwx"
+      ],
+      "seconds_source": "'total N s' line of logs/idw_f<k>.log (training only; votes add a few minutes)",
+      "original_trainer": "hsl3_train_lz.py"
+    },
+    "vx": {
+      "prefix": "idx",
+      "nfold": 5,
+      "optimizer": "Muon (lr 0.02) + AdamW",
+      "seed": 19,
+      "train_args": "--shards nh_own --nohsl 1 --all_players 1 --nfold 5 --fold {k} --vram {vram} --threads {threads} --d 384 --layers 6 --heads 8 --emb 256 --L 192 --epochs 16 --seed 19 --optim muon --muon_lr 0.02 --gfeat runs/HSL3/cache/lz",
+      "extra_features": "as vu (other seed)",
+      "folds": {
+        "0": {
+          "vram": 7,
+          "threads": 5,
+          "hardware": "rented RTX 4090",
+          "seconds": 8674
+        },
+        "1": {
+          "vram": 7,
+          "threads": 5,
+          "hardware": "rented RTX 4090",
+          "seconds": 8931
+        },
+        "2": {
+          "vram": 7,
+          "threads": 5,
+          "hardware": "rented RTX 4090",
+          "seconds": 8994
+        },
+        "3": {
+          "vram": 7,
+          "threads": 5,
+          "hardware": "rented RTX 4090",
+          "seconds": 8227
+        },
+        "4": {
+          "vram": 7,
+          "threads": 5,
+          "hardware": "rented RTX 4090",
+          "seconds": 8230
+        }
+      },
+      "source": "up/x_vx.sh -> up/x_fam2.sh",
+      "weights_kept": [
+        "idx_f0.pt",
+        "idx_f1.pt",
+        "idx_f2.pt",
+        "idx_f3.pt",
+        "idx_f4.pt"
+      ],
+      "used_in": [
+        "*uwx"
+      ],
+      "seconds_source": "'total N s' line of logs/idx_f<k>.log (training only; votes add a few minutes)",
+      "original_trainer": "hsl3_train_lz.py"
+    }
+  },
+  "order": [
+    "va",
+    "vb",
+    "vc",
+    "vd",
+    "ve",
+    "vn",
+    "vm",
+    "vp",
+    "vu",
+    "vx",
+    "vw"
+  ],
+  "order_note": "vw needs runs/T2X/pseudo_nmp.npz, which is built from the vn, vm and vp votes (train.rank_identifier_votes.pseudo_labels)"
+}

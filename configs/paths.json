@@ -1,0 +1,37 @@
+{
+  "_comment": "Data layout below AICUP_GO_ROOT (one root for data, caches, models and outputs; the code never writes into the repository). Read by aicup_go.paths.path(key, **fields). The layout is the one of the competition work directory, so saved intermediates can be dropped in unchanged.",
+  "train_csv_dir": "data/raw/training",
+  "train_archive": "data/raw/aicup2026_go_training_v1.1.tar.xz",
+  "tests_zip_dir": "data/tests_raw",
+  "tests_csv_dir": "data/tests",
+  "proc_dir": "data/proc",
+  "moves": "data/proc/moves.npy",
+  "offs": "data/proc/offs.npy",
+  "meta": "data/proc/meta.npz",
+  "train_stats": "data/proc/stats.json",
+  "test_bundle": "data/proc/test.pkl",
+  "val_split": "data/proc/val.pkl",
+
+  "hsl3_dir": "runs/HSL3",
+  "hsl3_cache": "runs/HSL3/cache/{name}",
+  "shape_codes": "runs/HSL3/extra_{src}.npz",
+  "hsl3_out": "runs/HSL3/out",
+  "hsl3_scores": "runs/HSL3/scores",
+  "hsl3_logs": "runs/HSL3/log",
+
+  "team_hf_dir": "ext/strength_predict-artifacts",
+  "team_lz_dir": "ext/lz",
+
+  "t2x_dir": "runs/T2X",
+  "t2_votes": "runs/T2X/{fam}_{kind}_f{fold}.npz",
+  "t2_identifier_ckpt": "runs/T2X/{prefix}_f{fold}.pt",
+  "t2_pseudo": "runs/T2X/pseudo_nmp.npz",
+  "t2_twin_dir": "runs/T2X/twin",
+  "t2_phase3_oof": "runs/T2P3/deliverables/oof_probs_v3.npz",
+  "t2_phase3_dir": "runs/T2P3",
+  "t2_val_questions": "runs/T2P3/cache/val_questions_200k.npz",
+  "t2_base": "runs/T2S/{name}",
+  "t2_tab_features": "runs/T2TAB/feat_{name}.npz",
+  "t2_tab_dir": "runs/T2TAB",
+  "t2_val_player_file": "runs/HSL3/out/m9_nohsl.npz"
+}

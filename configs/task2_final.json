@@ -1,0 +1,91 @@
+{
+ "_comment": "Task 2 final assembly (inference/task2): the competition's up/tab_eval2.sh of 11/24 (rented box, run 11/24 09:06 UTC). Public 0.8149880, clean-val cv 0.8096012 / base 0.8071977. BASES = L7 + N7 + tab_repeat x each TabICL family (28 bases, equal weight, so the TabICL families carry half of the weight). Each base: 0.5 * (P_stack + P_blend), row-normalised; the mean is multiplied by the per-n rank share of the labelled players ^ PRIOR_GAMMA. Twin kernel grid (topk x THS x scale x a x cap = 120) selected on all clean validation questions with the test-like weights (validation class mix 'id').",
+ "tag": "chk_bag14_tabfam2_half",
+ "twin_file": "runs/T2X/twin/twin_h3.npz",
+ "PRIOR_GAMMA": 0.5,
+ "THS": [
+  0.7
+ ],
+ "TRUE_PRIOR": "id",
+ "twin_grid": {
+  "topk": [
+   1,
+   2,
+   3,
+   5,
+   10
+  ],
+  "scale": [
+   0.5,
+   1.0,
+   2.0,
+   3.0
+  ],
+  "a": [
+   0.2,
+   0.35,
+   0.5
+  ],
+  "cap": [
+   1.0,
+   1.5
+  ]
+ },
+ "twin_top_candidates": 10,
+ "L7": [
+  "s3_vuwx",
+  "s5_vuwx_g",
+  "s8_vuwx_rlp",
+  "s3_vabcuwx",
+  "s5_vabcuwx_g",
+  "s7_vabcdeuwx",
+  "s8_vabcuwx_rlp"
+ ],
+ "N7": [
+  "s3_vnmp",
+  "s5_vnmp_g",
+  "s8_vnmp_rlp",
+  "s3_vabcnmp",
+  "s5_vabcnmp_g",
+  "s7_vabcdenmp",
+  "s8_vabcnmp_rlp"
+ ],
+ "tab_families": {
+  "tabfam2_vuwx": [
+   "tab_vuwx_s0",
+   "tab_vuwx_s1",
+   "tab_vuwx_s2",
+   "tab_vuwx_s3",
+   "tab_vuwx_s4",
+   "tab96_vuwx_s0",
+   "tab96_vuwx_s1",
+   "tab96_vuwx_s2",
+   "tab96_vuwx_s3"
+  ],
+  "tabfam2_vnmp": [
+   "tab_vnmp_s0",
+   "tab_vnmp_s1",
+   "tab_vnmp_s2",
+   "tab_vnmp_s3",
+   "tab96_vnmp_s0",
+   "tab96_vnmp_s1",
+   "tab96_vnmp_s2",
+   "tab96_vnmp_s3"
+  ]
+ },
+ "tab_repeat": 7,
+ "selected_on_all_clean_val": [
+  5,
+  0.7,
+  1.0,
+  0.5,
+  1.0
+ ],
+ "expected": {
+  "submission": "runs/T2S/chk_bag14_tabfam2_half/submission_rank_chk_bag14_tabfam2_half.csv",
+  "sha256": "be2644fd534f0fad73a938a0611e226debb1c74cd3601c32ce44726745421187",
+  "cv": 0.8096012,
+  "base": 0.8071977,
+  "test_answers_changed_vs_s3": "18 of 800 (public half 10)"
+ }
+}

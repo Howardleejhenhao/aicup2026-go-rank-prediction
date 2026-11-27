@@ -1,0 +1,12 @@
+# Phase 3 (scripts/04_phase3.sh) as run on Colab L4, 11/21: versions printed by the setup job (pack/logs/a_setup.log).
+# Colab's preinstalled packages + catboost; KataGo v1.18.2 CUDA 13.2 build and the HumanSL model are downloaded by the script (sha256 checked).
+catboost==1.2.10
+lightgbm==4.6.0
+xgboost==3.4.1
+torch==2.14.1
+numpy==2.4.6
+pandas==2.2.3
+scikit-learn==1.6.1
+huggingface_hub==1.33.0
+pyarrow
+aiohttp

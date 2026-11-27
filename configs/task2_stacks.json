@@ -1,0 +1,217 @@
+{
+  "_comment": [
+    "The 14 LightGBM rank stacks of the final file (train/rank_stack_lgbm/stack.py):",
+    "  python -m train.rank_stack_lgbm.stack NAME --families <families> [options] --jobs 16",
+    "vote files = runs/T2X/<fam>_{train,test,ownchk}_f<k>.npz for the families in this order, folds 0..nfold-1 (task2_identifiers.json).",
+    "The family order is the one of the original scripts (vb before va!), confirmed by the 'calibration' lines of every runs/T2S/NAME.log.",
+    "options: '' = original t2s.py; --per-family = original t2s2.py --groups <nfold of each family>; --rank-head = original t2s3.py --rlp.",
+    "LightGBM: 800 trees, lr 0.03, 31 leaves, subsample 0.8, colsample 0.5, min_child_samples 40, reg_lambda 2.0, n_jobs 16.",
+    "Hardware: rented box CPU (34.5-CPU cgroup), one LightGBM job at a time; seconds = 'done N s' of runs/T2S/NAME.log."
+  ],
+  "stacks": [
+    {
+      "name": "s3_vuwx",
+      "families": [
+        "vu",
+        "vw",
+        "vx"
+      ],
+      "seconds": 694,
+      "source": "up/final_stacks6.sh bag vu vw vx",
+      "options": "",
+      "original": "t2s.py"
+    },
+    {
+      "name": "s5_vuwx_g",
+      "families": [
+        "vu",
+        "vw",
+        "vx"
+      ],
+      "seconds": 1250,
+      "source": "up/final_stacks6.sh bag vu vw vx",
+      "options": "--per-family",
+      "original": "t2s2.py --groups 5,5,5"
+    },
+    {
+      "name": "s8_vuwx_rlp",
+      "families": [
+        "vu",
+        "vw",
+        "vx"
+      ],
+      "seconds": 681,
+      "source": "up/final_stacks6.sh bag vu vw vx",
+      "options": "--rank-head",
+      "original": "t2s3.py --rlp"
+    },
+    {
+      "name": "s3_vabcuwx",
+      "families": [
+        "vb",
+        "va",
+        "vc",
+        "vu",
+        "vw",
+        "vx"
+      ],
+      "seconds": 761,
+      "source": "up/final_stacks6.sh bag vu vw vx",
+      "options": "",
+      "original": "t2s.py"
+    },
+    {
+      "name": "s5_vabcuwx_g",
+      "families": [
+        "vb",
+        "va",
+        "vc",
+        "vu",
+        "vw",
+        "vx"
+      ],
+      "seconds": 1689,
+      "source": "up/final_stacks6.sh bag vu vw vx",
+      "options": "--per-family",
+      "original": "t2s2.py --groups 3,2,3,5,5,5"
+    },
+    {
+      "name": "s7_vabcdeuwx",
+      "families": [
+        "vb",
+        "va",
+        "vc",
+        "vd",
+        "ve",
+        "vu",
+        "vw",
+        "vx"
+      ],
+      "seconds": 804,
+      "source": "up/final_stacks6.sh bag vu vw vx",
+      "options": "",
+      "original": "t2s.py"
+    },
+    {
+      "name": "s8_vabcuwx_rlp",
+      "families": [
+        "vb",
+        "va",
+        "vc",
+        "vu",
+        "vw",
+        "vx"
+      ],
+      "seconds": 774,
+      "source": "up/final_stacks6.sh bag vu vw vx",
+      "options": "--rank-head",
+      "original": "t2s3.py --rlp"
+    },
+    {
+      "name": "s3_vnmp",
+      "families": [
+        "vn",
+        "vm",
+        "vp"
+      ],
+      "seconds": 592,
+      "source": "up/vp_stacks.sh",
+      "options": "",
+      "original": "t2s.py"
+    },
+    {
+      "name": "s5_vnmp_g",
+      "families": [
+        "vn",
+        "vm",
+        "vp"
+      ],
+      "seconds": 998,
+      "source": "up/vp_stacks.sh",
+      "options": "--per-family",
+      "original": "t2s2.py --groups 3,3,5"
+    },
+    {
+      "name": "s8_vnmp_rlp",
+      "families": [
+        "vn",
+        "vm",
+        "vp"
+      ],
+      "seconds": 610,
+      "source": "up/vp_stacks.sh",
+      "options": "--rank-head",
+      "original": "t2s3.py --rlp"
+    },
+    {
+      "name": "s3_vabcnmp",
+      "families": [
+        "vb",
+        "va",
+        "vc",
+        "vn",
+        "vm",
+        "vp"
+      ],
+      "seconds": 685,
+      "source": "up/vp_stacks.sh",
+      "options": "",
+      "original": "t2s.py"
+    },
+    {
+      "name": "s5_vabcnmp_g",
+      "families": [
+        "vb",
+        "va",
+        "vc",
+        "vn",
+        "vm",
+        "vp"
+      ],
+      "seconds": 1419,
+      "source": "up/vp_stacks.sh",
+      "options": "--per-family",
+      "original": "t2s2.py --groups 3,2,3,3,3,5"
+    },
+    {
+      "name": "s7_vabcdenmp",
+      "families": [
+        "vb",
+        "va",
+        "vc",
+        "vd",
+        "ve",
+        "vn",
+        "vm",
+        "vp"
+      ],
+      "seconds": 686,
+      "source": "up/vp_stacks.sh",
+      "options": "",
+      "original": "t2s.py"
+    },
+    {
+      "name": "s8_vabcnmp_rlp",
+      "families": [
+        "vb",
+        "va",
+        "vc",
+        "vn",
+        "vm",
+        "vp"
+      ],
+      "seconds": 624,
+      "source": "up/vp_stacks.sh",
+      "options": "--rank-head",
+      "original": "t2s3.py --rlp"
+    }
+  ],
+  "inputs_besides_votes": [
+    "data/proc/meta.npz",
+    "data/proc/offs.npy",
+    "data/proc/test.pkl",
+    "runs/T2P3/deliverables/oof_probs_v3.npz",
+    "runs/T2P3/cache/val_questions_200k.npz"
+  ],
+  "outputs": "runs/T2S/NAME/{oof.npz, test_probs.npz, summary.json, submission_rank_NAME_{stack,blend,avg}.csv (never uploaded)}"
+}
