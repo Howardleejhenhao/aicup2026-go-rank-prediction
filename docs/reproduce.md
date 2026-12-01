@@ -88,8 +88,8 @@ EQ_T2_ROOT=$AICUP_GO_ROOT python3 -m pytest -s -p no:cacheprovider tests/reprodu
 | 官方測試檔 | 競賽平台下載；三個 zip 放成 `data/tests_raw/id1.zip`、`id2.zip`、`rank.zip`（解開後在 `tests/*.csv`：`player_identification_{test,candidates,test2,candidates2}_{public,private}.csv`、`rank_prediction_test_{public,private}.csv`）；平台上 zip 的原始檔名：待查 | 步驟 1 |
 | KataGo v1.18.2 與 HumanSL 模型 | 官方 release，`train/rank_phase3/run_phase3.sh` 自動下載並核對 sha256 | 步驟 4（Phase 3） |
 | TabICL checkpoint | `pip install tabicl==2.2.0`，第一次執行時自動從 Hugging Face `jingang/TabICL` 下載 | 步驟 9 |
-| **本隊私有資料集的讀取權限** | `configs/weights_source.json` 的 `team_dataset`；限競賽用途、不可轉傳 | 訓練棋局的 HumanSL shard（步驟 10）、LZ35 parquet（步驟 3）、Phase 3 全部輸入（步驟 4） |
-| LZ35 檔 | 手動放到 `ext/lz/`：資料集的 `features/v2_f35.parquet`、`features/v2_f35_opponent.parquet`、`cache/games_meta.parquet`，以及 v13 套件的 `test_base35_joint1610.npz`（`build_lz_features.py` 一併讀入；那是棋手辨識 pool-2 測試棋局的 LZ35 向量，限本隊使用） | 步驟 3 |
+| **本隊私有資料集的讀取權限** | `configs/weights_source.json` 的 `team_dataset`；限競賽用途、不可轉傳。步驟 3、10 沒有權限時可改用 `TEAM_FEATURES=generate`，從官方資料重新產生（[b.5](#b5-從官方資料重新產生本隊資料集的特徵不下載)）；Phase 3 仍需要資料集裡的 `runs/opponent_a1`、`runs/opponent_sel` | 訓練棋局的 HumanSL shard（步驟 10）、LZ35 parquet（步驟 3）、Phase 3 全部輸入（步驟 4） |
+| LZ35 檔 | 手動放到 `ext/lz/`：資料集的 `features/v2_f35.parquet`、`features/v2_f35_opponent.parquet`、`cache/games_meta.parquet`，以及 v13 套件的 `test_base35_joint1610.npz`（`build_lz_features.py` 一併讀入；那是棋手辨識 pool-2 測試棋局的 LZ35 向量，限本隊使用；本競賽不用那些列，沒有這個檔也可以）；或依 b.5 重新產生 | 步驟 3 |
 | 分身搜尋用的 3 個 HSL3 模型 | `runs/HSL3/out/{m10_rw05,m4_s3L224,m13_s21}.pt`，`--set task2_models` 下載 | 步驟 10 |
 | 硬體 | 一張 CUDA GPU（8 GB 即可，每個程序可用 `--vram` 限制）；磁碟：資料與快取數十 GB，Phase 3 另需約 41 GB | — |
 
@@ -131,3 +131,37 @@ SMOKE_T2_SUBSET=<子集目錄> SMOKE_ROOT=<空目錄> VRAM_GB=2.3 bash scripts/s
 
 - 結果：27／27 步驟 PASS（RTX 5060 Laptop，每個 GPU 程序上限 2.3 GB）。
 - TabICL 需事先能取得 checkpoint（線上，或 `HF_HOME` 指到已有 `models--jingang--TabICL` 的快取）。
+
+### b.5 從官方資料重新產生本隊資料集的特徵（不下載）
+
+**有本隊資料集的讀取權限時，直接下載算好的檔仍是最快的作法**（`retrain.sh` 的預設）。重新產生需要數百 GPU 小時，而且結果不會和下載的檔逐位元組相同（GPU 浮點誤差），重新訓練的結果因此也只會接近。
+
+```bash
+TEAM_FEATURES=generate GPU=0 bash scripts/retrain.sh      # 步驟 3、10 改成重新產生；其他步驟不變
+```
+
+| 步驟 | 產生 | 程式 | 需要的第三方權重 | 資源 |
+|---|---|---|---|---|
+| 3 | `ext/lz/{games_meta,v2_f35,v2_f35_opponent}.parquet` → `runs/HSL3/cache/lz*` | `external/strength_predict/regenerate.sh prep fetch ann agg oppann oppagg place` → `build_lz_features` | 35 個 Leela Zero 網路 base35（zero.sjeng.org；`external/strength_predict/assets/teachers.json`） | GPU＋CPU；原始執行每一方的標注約 45 GB |
+| 10 | `ext/strength_predict-artifacts/humansl10_target/shard{0..3}/part_*.npz`（本隊資料集的檔案排法，含棋力測試棋局）→ 快取 `runs/HSL3/cache/shard{0..3}_*`、`trank_*` | `external/humansl/regenerate_team_shards.sh` → `build_cache`、`trank_cache` | KataGo v1.18.2、`b18c384nbt-humanv0.bin.gz`（KataGo 官方 release，sha256 見 `configs/weights_source.json`） | GPU；約 1.1×10⁹ 次評估，推算約 190 L4 小時 |
+
+Phase 3（步驟 4）沒有接上這個開關，因為它的程式保持比賽時的樣子（只改了 `T2P3_BASE`），而且還需要本隊資料集裡的 `runs/opponent_a1`、`runs/opponent_sel`（產生程式不在我們的備份裡）。要讓 Phase 3 讀重新產生的特徵（沒有實際跑過）：
+
+```bash
+bash external/strength_predict/regenerate.sh ann10 agg45 se placep3        # m45 snapshot、SE，並把 Phase 3 的輸入放到 $T2P3_BASE/hf/
+bash external/humansl/regenerate_team_shards.sh                            # 若步驟 10 還沒跑
+B=${T2P3_BASE:-$AICUP_GO_ROOT/t2p3_work}/hf; mkdir -p $B/humansl10_target
+for k in 0 1 2 3; do ln -sfn $AICUP_GO_ROOT/ext/strength_predict-artifacts/humansl10_target/shard$k $B/humansl10_target/shard$k; done
+hf download StrengthPredict/strength_predict-artifacts --repo-type dataset --include "runs/opponent_a1/*" "runs/opponent_sel/*" --local-dir $B
+bash train/rank_phase3/run_phase3.sh
+```
+
+- 已有 `features/v2_m45_snapshot.parquet` 時，`p3_download_and_agg.py` 的 Step 1A 不會下載任何核心檔，所以 `runs/opponent_*` 要像上面那樣自己下載。
+- Step 1B 仍會列出資料集裡的 shard 檔，名字與大小都相同的檔會略過，其餘會下載；重新產生的 part 檔和資料集用同樣的檔名（32 盤一個 chunk），大小是否相同沒有核對過。
+- 每一步的輸入、輸出、指令全文與注意事項：[external/README.md](../external/README.md#從官方資料重新產生本隊資料集的特徵不下載)、[external/strength_predict/README.md](../external/strength_predict/README.md)；各檔的產生程式總表：[upstream.md](upstream.md)。
+- 驗證（2026-12-01）：HumanSL 在 20 盤訓練棋局與 6 盤棋力測試棋局上和存檔快取比對，每盤標註的手完全相同、特徵差在 FP16 誤差內；`prep` 在 390 盤上和本隊資料集逐位元組相同；m45 snapshot 的棋局規則和 `has_m45.npy` 逐盤相同；`strength_predict` 的原測試與本 repo 的測試（CPU、合成資料）全部通過。Leela Zero 標注、聚合與 SE **沒有**在真實權重上驗證（備份裡沒有權重）。
+
+### b.6 上游產生程式（沒有重跑）
+
+- 最終版讀到的每個輸入（28 個 base、投票、Phase 3 那一次執行的輸入、LZ35、分身先驗）→ 產生程式 → 指令 → 輸入 → 資源的對照表在 [upstream.md](upstream.md)。
+- 沒有在本 repo 重跑的：本隊資料集的特徵與 HumanSL shard 的完整重新產生、Phase 3（需要約 41 GB 的本隊資料）、分身用的 3 個棋手辨識模型（指令由 checkpoint 內存的參數推定）。`runs/opponent_a1`、`runs/opponent_sel` 的產生程式：待查。

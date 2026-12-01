@@ -4,7 +4,7 @@
 
 ## 1. 官方資料
 
-- 訓練集 v1.1 [AICUP2026Data]：`train_{D,C,B,A,1D,…,6D}.csv` 共 10 檔，每檔 10 萬盤，合計 1,000,000 盤；欄位 `player_id, rank, color, sgf_content, game_id`；8,007 個有段位的棋手 ID，每盤只標記其中一方（`color` = 被標記棋手執的顏色）。
+- 訓練集 v1.1 [AICUP2026Data]：`train_{D,C,B,A,1D,…,6D}.csv` 共 10 檔，每檔 10 萬盤，合計 1,000,000 盤；欄位 `player_id, game_id, rank, color, sgf_content`；8,007 個有段位的棋手 ID，每盤只標記其中一方（`color` = 被標記棋手執的顏色）。
 - SGF 內只有棋盤大小、讓子數 `HD` 與著手，沒有其他資訊。
 - 測試：棋力 800 題、10,000 盤；所有測試棋局的讓子都是 0 或 1。
 
@@ -13,7 +13,7 @@
 - 以正規表示式 `;\s*([BW])\[([a-z]{0,2})\]` 取出著手；座標 `point = y·19 + x`，空座標或 `tt` 視為 pass（361）；每手存成 `color·512 + point`（uint16）。
 - 所有棋局串接成 `data/proc/moves.npy`（443,788,144 B）、`offs.npy`（每盤起點，8,000,136 B）、`meta.npz`（player 索引、rank 0–9、color、hd、ID 字串、game_id；43,513,924 B）。
 - 測試檔合併成一個 `data/proc/test.pkl`（52,934,183 B；`test_bundle.py` 同時讀入兩個競賽的測試檔，格式與比賽時相同）：所有測試棋局共用同一種陣列格式，另記每題的棋局索引與每個候選池的候選人清單。測試棋局之間沒有完全相同的著手序列。
-- 前處理只做格式轉換，**沒有刪改任何棋譜**；也沒有做旋轉／鏡像增強（棋局沒有被旋轉過：86% 的第一手落在同一個象限）。
+- 前處理只做格式轉換，**沒有刪改任何棋譜**；也沒有做旋轉／鏡像增強（棋局沒有被旋轉過：讓子 0 的棋局有 86% 的第一手落在同一個象限）。
 
 ## 3. 讓子棋的顏色與「本人方／對手方」標記（對手標記）
 
@@ -49,6 +49,8 @@
 - 對手辨識模型不讀 HumanSL（`--nohsl 1`），所以 HumanSL 只在兩處進入本競賽：
   - Phase 3 的每盤 408 維彙總（§8）；
   - 分身搜尋用的 3 個 HSL3 模型（§11）：讀訓練棋局本人方的每手 30 維（每個 profile 3 個數：實際落子的 `log p`，截 [−14, 0]；`log(p / 該 profile 最大機率)`，截 [−14, 2]；一次評估的勝率）。來源是本隊私有資料集的 `humansl10_target/shard0..3`（`external/humansl/download_team_shards.py` 下載、`build_cache.py` 建快取 `runs/HSL3/cache/shard{0..3}_*`；每個 shard 的 `_x` 1.68–1.82 GB）；這些 shard 也含棋力測試棋局，由 `train/twin_prior/trank_cache.py` 抽出成 `runs/HSL3/cache/trank_*`。
+- shard 的排法（各 shard 的 `config.json`，並和快取核對過）：選取 = strength_predict 前處理順序的全部 1,010,000 盤（訓練棋局 0–999,999 與我們的 `data/proc` 順序相同；棋力測試第 i 盤 = 1,000,000 + i，i 是 `test.pkl` 的棋局編號），每 32 盤一個 chunk，chunk 編號 mod 4 = shard 編號；設定：10 個 profile、1 visit、原始 policy、日本規則、貼目 6.5、輪走方勝率、上下鏡像棋盤；標註「SGF 標記的那一方」的所有手，讓子 ≥2 的棋局也標（不擺讓子石）；`shard0` 另外重複收了 20,096 盤。
+- 寫出這些 shard 的原程式不在我們的備份裡。`external/humansl/regenerate_team_shards.sh` 用同一組設定（`annotate.py --side label`）從官方資料重新產生，輸出和本隊資料集同樣的檔案排法；在 20 盤訓練棋局（含 4 盤讓子 ≥2）與 6 盤棋力測試棋局上和存檔快取比對：每盤標註的手完全相同，30 維特徵最大絕對差 0.039（`log` 值）／0.0024（勝率），屬於 FP16 誤差。指令與時間見 [external/README.md](../external/README.md#從官方資料重新產生本隊資料集的特徵不下載)。
 
 ## 6. 局部棋形與戰術碼（`aicup_go/shapes.py`、`prepare/shape_codes.py`，numba 重播）
 
@@ -66,15 +68,17 @@
 
 ## 7. LZ35 每盤特徵（`external/leelazero/build_lz_features.py`）
 
-- 來源：本隊私有資料集 `features/v2_f35.parquet`、`v2_f35_opponent.parquet`（35 個 Leela Zero [LeelaZero] teacher 網路 × 23 個統計 = 805 維，每盤每方一列，101 萬列 = 100 萬訓練＋1 萬棋力測試），以及 v13 套件中的 `test_base35_joint1610.npz`（pool-2 的 14,200 盤，兩方各 805 維）。這些網路本身沒有在本 repo 執行，只用算好的統計。
-- 處理：讓子 ≥2 兩方對調（§3）；以訓練棋局兩方合併的平均、標準差做 z 標準化，NaN（約 1%）補 0，截在 ±6，存 float16：`lz_own.npy`、`lz_opp.npy`（[1e6, 805]，各 1,610,000,128 B）、`lzt_own.npy`、`lzt_opp.npy`（[114,200, 805]）、`lz_stats.npz`。pool-1 的 90,000 盤沒有特徵，全為 0（pool 1 不用 LZ35）。
+- 來源：本隊私有資料集 `features/v2_f35.parquet`、`v2_f35_opponent.parquet`（35 個 Leela Zero [LeelaZero] teacher 網路 × 23 個統計 = 805 維，每盤每方一列，101 萬列 = 100 萬訓練＋1 萬棋力測試），以及 v13 套件中的 `test_base35_joint1610.npz`（pool-2 的 14,200 盤，兩方各 805 維；本競賽不用這些列，沒有這個檔時它們是 0）。重現與重新訓練預設只用算好的統計，不執行這些網路。
+- 產生方式（[external/strength_predict/](../external/strength_predict/README.md)，本隊程式庫的 `strength_predict` 套件）：`prep`（官方 CSV → 1,010,000 盤的著手與 `games_meta.parquet`）→ `annotate --set base35`（對目標方每一手，在落子前的局面算 35 個網路的實際落子機率、最大機率、勝率；FP32）→ `aggregate --teachers-set f35`（每盤 23 個統計；公式見 [features.md](../external/strength_predict/docs/features.md)）。`v2_f35_opponent` 是同一種標注用在另一個顏色上（原檔 1,010,000 盤的 `nply` 100% 等於另一個顏色的手數；寫出它的腳本不在備份裡，`opponent_cache.py` 依此重建）。
+- `external/strength_predict/regenerate.sh` 可從官方資料重新產生 `ext/lz/` 的三個 parquet（要下載 35 個網路、要 GPU）；`prep` 在 390 盤真實資料上和本隊資料集逐位元組相同，標注與聚合沒有在真實權重上驗證（備份裡沒有權重）。
+- 處理：讓子 ≥2 兩方對調（§3）；以訓練棋局每 4 盤取 1 盤、兩方合併後的平均與標準差做 z 標準化，NaN（約 1%）補 0，截在 ±6，存 float16：`lz_own.npy`、`lz_opp.npy`（[1e6, 805]，各 1,610,000,128 B）、`lzt_own.npy`、`lzt_opp.npy`（[114,200, 805]）、`lz_stats.npz`。pool-1 的 90,000 盤沒有特徵，全為 0（pool 1 不用 LZ35）。
 - 對齊與分布檢查：棋局編號、讓子數、手數、段位逐盤相同；棋力測試 1 萬盤依題號與題內順序對應，手數 100% 相同；pool-2 的 14,200 盤棋局編號一致、本人方手數 100% 相同。棋力測試棋局對訓練棋局的標準化平均差 |SMD| 中位數 0.03–0.04、p90 0.07–0.08。只用這 805 維做線性迴歸預測段位，相關 0.32。
 - 用法：讀誰的棋就給誰的特徵（辨識模型訓練讀 `lz_own`，認對手時讀 `lz_opp`／`lzt_opp`）。
 
 ## 8. Phase 3 的特徵（只用其輸出）
 
 - 每盤本人方 HumanSL 10 個 profile 的彙總 408 維（`train/rank_phase3/phase3_humansl/p3_download_and_agg.py`）：依 profile 的實際落子機率平均、`log p` 平均與標準差、`log(p/max)` 平均、「實際落子是不是該 profile 的第一選擇」的比例（`top1`）、開局／中盤／官子（≤60、61–150、≥151 手）分段平均、勝率與其變化、對 profile 的 softmax（多個溫度下的期望 profile、標準差與熵）、斜率／曲率等。
-- 另含 LZ35、SE（74 維）、m45 與對手方特徵；並做了 Rank D 覆蓋率均化（只在訓練折把 D 段的 HumanSL 覆蓋率降到 75%）與 2,496 盤測試棋局的 KataGo 補標（32 盤對齊檢查：著手 100% 相符、408 維相關 0.99999973）。
+- 另含 LZ35、SE（74 維）、m45 與對手方特徵（產生程式都在 [external/strength_predict/](../external/strength_predict/README.md)：m45 = 35 + 額外 10 個 Leela Zero teacher，只有 snapshot 的 356,912 盤——每段位前 34,720／34,688 盤訓練棋局＋全部棋力測試棋局，和 Phase 3 的 `has_m45.npy` 逐盤相同；SE = Strength Estimator [Chen2025SE] `se_go.pt` 對每個局面的分數再彙總成 74 維；各檔的產生程式總表見 [upstream.md](upstream.md)）；並做了 Rank D 覆蓋率均化（只在訓練折把 D 段的 HumanSL 覆蓋率降到 75%）與 2,496 盤測試棋局的 KataGo 補標（32 盤對齊檢查：著手 100% 相符、408 維相關 0.99999973）。
 
 ## 9. 對手身分投票
 

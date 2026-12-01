@@ -4,7 +4,7 @@
 
 | 競賽 | 最終上傳檔 | 公榜 | 上傳當時名次 | 私榜 | sha256 |
 |---|---|---|---|---|---|
-| 競賽二 棋力預測 | `submission_rank_bag14_tabfam2_half.csv`（bag14_tabfam2_half） | 0.8149880 | 8／175 | 待公布 | `be2644fd534f0fad73a938a0611e226debb1c74cd3601c32ce44726745421187` |
+| 競賽二 棋力預測 | `submission_rank_bag14_tabfam2_half.csv`（bag14_tabfam2_half） | 0.8149880 | 8／175 | 0.7778638（第 8 名／175） | `be2644fd534f0fad73a938a0611e226debb1c74cd3601c32ce44726745421187` |
 
 ## 概要
 
@@ -21,13 +21,15 @@
 | [docs/experiments.md](docs/experiments.md) | 所有版本：改動、驗證、公榜、是否上傳、保留／放棄原因 |
 | [docs/innovation.md](docs/innovation.md) | 創新性與「修改了外部資源的哪一部分」 |
 | [docs/reproduce.md](docs/reproduce.md) | 重現的完整步驟：(a) 下載權重逐位元組重現、(b) 完整重新訓練 |
+| [docs/upstream.md](docs/upstream.md) | 最終版讀到的每個輸入 → 產生程式 → 指令 → 輸入 → 資源（含本隊資料集的特徵與 Phase 3 的輸入） |
 | [docs/references.md](docs/references.md) | 參考文獻（APA 7）與核對狀態 |
 
 repo 結構（每個資料夾都有自己的 README）：
 
 ```
 aicup_go/     library: paths, official scoring, SGF parsing, board replay, shape codes, prepare/ CLIs
-external/     team HumanSL shard download + cache build, Leela Zero (LZ35) features
+external/     team HumanSL shard download or regeneration + cache build, Leela Zero (LZ35) features, and the generator of
+              the team features (strength_predict/: LZ35, m45, SE)
 train/        one folder per trainable method (hsl3_identifier, rank_identifier_votes, rank_stack_lgbm, rank_tabicl,
               rank_phase3, twin_prior)
 inference/    final assembly of the upload (task2/)
@@ -66,14 +68,16 @@ $AICUP_GO_ROOT/
   data/raw/aicup2026_go_training_v1.1.tar.xz     official training set v1.1 (retrain only)
   data/tests_raw/{id1,id2,rank}.zip              official test files (retrain only; CSVs inside tests/)
   data/proc/                                     moves.npy, offs.npy, meta.npz, test.pkl, val.pkl
-  ext/strength_predict-artifacts/                team dataset HumanSL shards (team-restricted)
-  ext/lz/                                        LZ35 parquet (team-restricted)
+  ext/strength_predict-artifacts/                team dataset HumanSL shards (team-restricted), or the regenerated ones + Leela Zero / SE weights (models/)
+  ext/lz/                                        LZ35 parquet (team-restricted, or regenerated)
+  ext/strength_predict_work/                     work dir of the feature regeneration (TEAM_FEATURES=generate)
   runs/HSL3/{cache,out}/                         move caches, LZ35 vectors, the 3 twin HSL3 models, validation-player file
   runs/T2X/  runs/T2P3/  runs/T2S/  runs/T2TAB/  votes and identifiers, Phase 3, stacks, TabICL
 ```
 
 - 官方資料（訓練集 v1.1 [AICUP2026Data] 與測試檔）只限本競賽使用，repo 不附資料。
 - 本隊私有資料集（訓練棋局的 HumanSL shard、LZ35、SE、m45 特徵、teacher 權重、`se_go.pt`）限競賽用途、不可公開或轉傳，不在 repo 內；由它衍生的快取與模型也比照辦理。
+- 這些特徵也可以從官方資料重新產生（產生程式在 `external/humansl/`、`external/strength_predict/`，需要 GPU 與公開的 KataGo／Leela Zero／SE 權重；見 [docs/reproduce.md b.5](docs/reproduce.md#b5-從官方資料重新產生本隊資料集的特徵不下載)）；有資料集權限時，直接下載仍是最快的作法。
 
 ## 快速開始
 
@@ -115,6 +119,8 @@ GPU=0 bash scripts/retrain.sh           # 1 2 3 4 5a 6 5b 7 8 9 10 11（例如 "
 
 - 每一步都會跳過已存在的輸出，可中斷後續跑。
 - 先決條件：官方資料、**本隊私有資料集的讀取權限**（訓練棋局的 HumanSL shard、LZ35、Phase 3 輸入），以及分身搜尋用的 3 個 HSL3 模型（`--set task2_models`）。
+- 沒有資料集權限時：`TEAM_FEATURES=generate GPU=0 bash scripts/retrain.sh` 讓步驟 3、10 從官方資料重新產生 LZ35 與 HumanSL shard（KataGo HumanSL 約 1.1×10⁹ 次評估、推算約 190 L4 小時，另加 Leela Zero 標注）；Phase 3 的 m45、SE 也有產生程式，但 Phase 3 仍需要資料集裡的 `runs/opponent_a1`、`runs/opponent_sel`（產生程式待查）。見 [docs/reproduce.md b.5](docs/reproduce.md#b5-從官方資料重新產生本隊資料集的特徵不下載)、[external/README.md](external/README.md)。
+- 最終版每個輸入的上游產生程式對照表：[docs/upstream.md](docs/upstream.md)；Phase 3、特徵的完整重新產生、分身用的 3 個模型**沒有**在本 repo 重跑（[docs/reproduce.md b.6](docs/reproduce.md#b6-上游產生程式沒有重跑)）。
 - 計算量：40 個對手辨識 fold 模型，每個在 RTX 4090 上 1.9–3.4 小時；Phase 3 在 Colab L4 上約 6 小時。
 - GPU 訓練與多執行緒 LightGBM 不是逐位元組可重現的：重新訓練的結果會接近、但不會等於上傳檔；要比對最終檔請用上一節。
 - smoke test（小子集、1–2 epoch，只驗證每個訓練步驟能跑）：`scripts/smoke_test.sh`。
@@ -158,7 +164,7 @@ opponent identifiers (11 families, 40 fold models; game-fold cross-fitting)
 
 ## 實驗結果
 
-完整表格（含沒有上傳的版本與單項實驗）見 [docs/experiments.md](docs/experiments.md)。下表只列上傳過的版本；驗證是自己的切分（11/22 前為 20 萬題 OOF，之後為 clean val），公榜是上傳當時的分數，私榜待公布。選版一律依驗證，公榜雜訊約 ±0.007–0.009。
+完整表格（含沒有上傳的版本與單項實驗）見 [docs/experiments.md](docs/experiments.md)。下表只列上傳過的版本；驗證是自己的切分（11/22 前為 20 萬題 OOF，之後為 clean val），公榜是上傳當時的分數；私榜只計算最後一次上傳（最終版 0.7778638，第 8 名／175）。選版一律依驗證，公榜雜訊約 ±0.007–0.009。
 
 | 版本 | 改動 | 驗證 | 公榜 | 保留／放棄 |
 |---|---|---|---|---|

@@ -17,7 +17,7 @@
 
 ## 3. 整體架構
 
-最終上傳檔 `submission_rank_bag14_tabfam2_half.csv`（sha256 `be2644fd534f0fad73a938a0611e226debb1c74cd3601c32ce44726745421187`；公榜 0.8149880，上傳當時第 8 名／175；私榜待公布）。
+最終上傳檔 `submission_rank_bag14_tabfam2_half.csv`（sha256 `be2644fd534f0fad73a938a0611e226debb1c74cd3601c32ce44726745421187`；公榜 0.8149880，上傳當時第 8 名／175；私榜 0.7778638，第 8 名／175）。
 
 ```mermaid
 flowchart TD
@@ -154,7 +154,7 @@ expected-score decoding -> 800 rows question_id,pred_rank
 |---|---|
 | 最終檔 | `submission_rank_bag14_tabfam2_half.csv`，sha256 `be2644fd534f0fad73a938a0611e226debb1c74cd3601c32ce44726745421187` |
 | 公榜 | 0.8149880（11/24 18:54 首傳；22:48 重傳同一檔），第 8 名／175 |
-| 私榜 | 待公布 |
+| 私榜 | 0.7778638（第 8 名／175） |
 | 驗證（clean val） | cv 0.8096012；分身修正前 base 0.8071977 |
 | 從存檔逐位元組重現 | `scripts/reproduce.sh`，CPU 約 20 秒、< 1 GB（見 [reproduce.md](reproduce.md)） |
 

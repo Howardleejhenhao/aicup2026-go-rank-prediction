@@ -7,3 +7,4 @@
 - `run_phase3.sh`：原 `scripts/04_phase3.sh`，步驟與參數不變，只改路徑。需要隊內私有 HF dataset 權限、CUDA GPU、約 41 GB 磁碟。
 - `requirements-phase3.txt`：Colab 上實際的套件版本。
 - 沒有重構，也沒有等價測試：需要隊內約 41 GB 的私有資料，備份裡沒有它的特徵快取。輸出 `runs/T2P3/deliverables/*` 以存檔的 sha256 為準（`configs/sha256/task2_intermediate.sha256`）。
+- 每個輸入的產生程式（本隊資料集的特徵可用 `external/strength_predict/`、`external/humansl/` 從官方資料重新產生；`runs/opponent_a1`、`runs/opponent_sel` 的產生程式待查）：[docs/upstream.md](../../docs/upstream.md) §3。
