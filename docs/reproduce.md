@@ -3,7 +3,9 @@
 > 回到 [README](../README.md)。兩條路：
 > (a) **下載權重與中間檔，逐位元組重現上傳檔**（CPU、數十秒，已驗證）；
 > (b) **從官方資料完整重新訓練**（GPU、數百 GPU 小時；結果接近但不會逐位元組相同）。
-> 所有指令都在 repo 根目錄執行；所有資料、快取、模型與輸出都在 `AICUP_GO_ROOT`（預設 `<repo>/workdir`），程式不寫入 repo。
+> 所有指令都在 repo 根目錄執行；所有資料、快取、模型與輸出都在 `AICUP_GO_ROOT`。預設 `<repo>/workdir` 在 checkout 裡面（已列入 `.gitignore`）；要讓輸出不落在 repo 內，請把 `AICUP_GO_ROOT` 設到 repo 外（Hugging Face 快取與 Phase 3 的 `T2P3_BASE` 可另外指定，見 README「資料放置」）。
+> 腳本在 Linux／WSL2（bash＋GNU coreutils）上驗證。
+> 審查者請先看 README 的[審查者入口](../README.md#審查者入口)（權限取得、重要模組的輸入／輸出表、重新訓練的缺口）。
 
 ## 0. 共同準備
 
@@ -27,10 +29,13 @@ export AICUP_GO_ROOT=$PWD/workdir                  # 可改到任何有足夠空
 
 ## (a) 下載權重，逐位元組重現
 
+重點：只需要 `task2_reproduce` 的 **67 個檔案**與 CPU；成功時最後一行為
+`REPRO_TASK2_OK sha256 be2644fd534f0fad73a938a0611e226debb1c74cd3601c32ce44726745421187`（= 上傳檔 `submission_rank_bag14_tabfam2_half.csv` 的 SHA-256）。不需要官方資料原檔、競賽一的檔案或本隊資料集：兩個競賽共用的測試棋局包 `data/proc/test.pkl` 已在 67 個檔內（重建它需要競賽一的 8 個 `player_identification_*.csv`，見 b.1）。
+
 ### a.1 取得 Hugging Face 讀取權限
 
 - 權重與中間檔放在私有 model repo `StrengthPredict/aicup2026-go-models`（`configs/weights_source.json` 的 `hf_repo_id`；兩個競賽共用，本競賽的檔案在 `task2/` 底下），repo 內路徑 = `configs/weights_manifest.csv` 的 `hf_path` 欄。
-- 必須先被授予這個私有 repo 的讀取權限，再登入：
+- 必須先被授予這個私有 repo 的讀取權限（由本隊把審查者的 Hugging Face 帳號加入 `StrengthPredict` 組織，read 即可；GitHub 私有 repo 本身則由 repo 擁有者加為 collaborator），再登入：
 
 ```bash
 huggingface-cli login            # 或 export HF_TOKEN=...（不要把 token 寫進任何檔案或指令列紀錄）
@@ -85,7 +90,7 @@ EQ_T2_ROOT=$AICUP_GO_ROOT python3 -m pytest -s -p no:cacheprovider tests/reprodu
 | 需要 | 來源 | 用在 |
 |---|---|---|
 | 官方訓練集 v1.1 | [AICUP2026Data]；放成 `data/raw/aicup2026_go_training_v1.1.tar.xz` | 步驟 1 |
-| 官方測試檔 | 競賽平台下載；三個 zip 放成 `data/tests_raw/id1.zip`、`id2.zip`、`rank.zip`（解開後在 `tests/*.csv`：`player_identification_{test,candidates,test2,candidates2}_{public,private}.csv`、`rank_prediction_test_{public,private}.csv`）；平台上 zip 的原始檔名：待查 | 步驟 1 |
+| 官方測試檔 | 競賽平台下載；三個 zip 放成 `data/tests_raw/id1.zip`、`id2.zip`、`rank.zip`（解開後在 `tests/*.csv`：`player_identification_{test,candidates,test2,candidates2}_{public,private}.csv`、`rank_prediction_test_{public,private}.csv`）；平台上 zip 的原始檔名：待查。**競賽一的 8 個 `player_identification_*.csv` 也必須有**：`test_bundle` 把兩個競賽的測試棋局編進同一個 `test.pkl`，缺一個檔就停止 | 步驟 1 |
 | KataGo v1.18.2 與 HumanSL 模型 | 官方 release，`train/rank_phase3/run_phase3.sh` 自動下載並核對 sha256 | 步驟 4（Phase 3） |
 | TabICL checkpoint | `pip install tabicl==2.2.0`，第一次執行時自動從 Hugging Face `jingang/TabICL` 下載 | 步驟 9 |
 | **本隊私有資料集的讀取權限** | `configs/weights_source.json` 的 `team_dataset`；限競賽用途、不可轉傳。步驟 3、10 沒有權限時可改用 `TEAM_FEATURES=generate`，從官方資料重新產生（[b.5](#b5-從官方資料重新產生本隊資料集的特徵不下載)）；Phase 3 仍需要資料集裡的 `runs/opponent_a1`、`runs/opponent_sel` | 訓練棋局的 HumanSL shard（步驟 10）、LZ35 parquet（步驟 3）、Phase 3 全部輸入（步驟 4） |
@@ -118,7 +123,14 @@ GPU=0 bash scripts/retrain.sh 7 8 9 11        # 只跑指定步驟
 ### b.3 重新訓練的結果與限制
 
 - GPU 訓練與多執行緒 LightGBM 都不是逐位元組可重現的，所以重新訓練的上傳檔會接近、但不會和上傳檔逐位元組相同；要比對最終檔，請用 (a)。
-- 沒有保留權重的模型（`idb_f0`、`idc_f0`、`idc_f1`、`idd_*`、`ide_*`）重新訓練時會用相同設定重練，結果不會和比賽時相同。
+- 從零重新訓練目前的缺口（和 README「重新訓練的缺口」同一份清單）：
+
+| 缺口 | 步驟 | 現況 | 替代作法 |
+|---|---|---|---|
+| Phase 2 的 `runs/opponent_a1`、`runs/opponent_sel`（各 5 折 LightGBM，Phase 3 的輸入）**產生程式不在我們的備份裡** | 4 | 只能從本隊私有資料集下載（需資料集權限） | 下載後照 b.5 的指令接上；或直接用 (a)：Phase 3 的輸出 `oof_probs_v3`、`val_questions_200k` 等已在 67 個檔內 |
+| 本隊資料集的其他輸入（HumanSL shard、LZ35、m45、SE） | 3、4、10 | 有產生程式（b.5），數百 GPU 小時；Leela Zero 與 SE 沒有在真實權重上驗證 | 有資料集權限時直接下載 |
+| 分身搜尋用的 3 個 HSL3 模型 `m10_rw05`、`m4_s3L224`、`m13_s21`（競賽一訓練） | 10 | 訓練指令是由 checkpoint 內存的參數**推定**的，沒有重跑；例如 `python -m train.hsl3_identifier.train runs/HSL3/out/m10_rw05.npz --shards shard0,shard1,shard2,shard3 --d 256 --layers 6 --heads 8 --emb 256 --L 176 --epochs 18 --rankw 0.5 --seed 9 --save runs/HSL3/out/m10_rw05.pt`（另兩個見 [upstream.md §4](upstream.md#4-分身先驗步驟-10)） | 用 Hugging Face 上的權重（`--set task2_models`） |
+| 9 個辨識 checkpoint 沒有保留：`idb_f0`、`idc_f0`、`idc_f1`、`idd_f0..2`、`ide_f0..2` | 5a（→ 7） | 投票檔的 sha256 在 `configs/sha256/task2_votes.sha256`，但投票檔沒有放上 Hugging Face | 依 `configs/task2_identifiers.json` 的相同設定重練（結果不會和比賽時相同）；要比對比賽時的輸出請用 (a)（28 個 base 已固定） |
 
 ### b.4 快速測試（smoke test）
 

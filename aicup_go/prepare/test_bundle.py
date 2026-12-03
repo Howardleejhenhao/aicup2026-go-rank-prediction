@@ -6,6 +6,9 @@ Bundle (dict):
   pools    [dict(name, kind, q=[(question_id, idx)], cand_ids=[player_id], cand=[idx arrays])]   pub, pub2, priv, priv2
            (kind id1 = the 5-20-game format of test_*.csv, id2 = the 1/2/3/5-game format of test2_*.csv)
 Game indices number the games in reading order: rank public, rank private, then per pool the candidates, then the questions.
+Rebuilding needs the Task 1 test CSVs as well: build() reads the 8 player_identification_*.csv next to the 2 rank_prediction_test_*.csv
+(and stops if one is missing); the test caches and vote files index the games of all of them.  The CPU reproduction does not rebuild
+it: test.pkl itself is one of the 67 downloaded files of the task2_reproduce set (sha256 checked by scripts/reproduce.sh).
 usage: python -m aicup_go.prepare.test_bundle
 """
 import argparse

@@ -1,6 +1,6 @@
 # AI CUP 2026 圍棋棋力與風格預測：競賽二（棋力預測，TEAM_11489）
 
-本 repo 是競賽二（棋力預測）的完整程式：資料前處理、以 HSL3 逐手 Transformer 為骨幹的對手辨識模型與投票特徵、Phase 3、LightGBM 堆疊、TabICL 成員、段位先驗與分身修正。程式、設定與 sha256 都在 repo 內；權重與中間檔在 Hugging Face（私有）。競賽一（棋手辨識）在另一個 repo `aicup2026-go-player-identification`；本 repo 用到的競賽一成分（HSL3 編碼器程式、3 個分身搜尋用的 HSL3 模型）已複製進來，不需要另一個 repo。
+本 repo 是競賽二（棋力預測）的程式：資料前處理、以 HSL3 逐手 Transformer 為骨幹的對手辨識模型與投票特徵、Phase 3、LightGBM 堆疊、TabICL 成員、段位先驗與分身修正。程式、設定與 sha256 都在 repo 內；權重與中間檔在 Hugging Face（私有）。上傳檔可由下載的中間檔在 CPU 上逐位元組重現；**從官方資料從零重新訓練則還有缺口**（部分上游輸入只存在本隊私有資料集、其產生程式不在備份裡，另有 9 個辨識 checkpoint 沒有保留），見[重新訓練的缺口](#重新訓練的缺口)。競賽一（棋手辨識）在另一個 repo `aicup2026-go-player-identification`；本 repo 用到的競賽一程式（HSL3 編碼器）已複製進來，3 個分身搜尋用的 HSL3 模型權重放在 Hugging Face（`--set task2_models`），不需要另一個 repo。
 
 | 競賽 | 最終上傳檔 | 公榜 | 上傳當時名次 | 私榜 | sha256 |
 |---|---|---|---|---|---|
@@ -56,18 +56,19 @@ pip install -r requirements.txt     # torch 請裝符合驅動的 CUDA 版本（
 ```
 
 - 只做逐位元組重現時，只需要 `numpy`、`pandas`、`huggingface_hub`（見 [docs/reproduce.md](docs/reproduce.md#0-共同準備)）。
+- **作業系統前提**：所有 shell 腳本都在 Linux／WSL2（bash＋GNU coreutils 的 `nproc`、`sha256sum`、`tar -J`）上驗證；macOS 與原生 Windows 沒有驗證。`scripts/env.sh` 在沒有 `nproc` 時改用 `getconf _NPROCESSORS_ONLN`（再不行就用 1），其餘指令請自備 GNU coreutils，或直接設 `NPROC`。
 - 外部模型：TabICL checkpoint `tabicl-classifier-v2-20260212.ckpt`（`pip install tabicl==2.2.0` 後第一次執行自動下載）；Phase 3 的 KataGo v1.18.2 與 HumanSL 模型 `b18c384nbt-humanv0` 由 `train/rank_phase3/run_phase3.sh` 從官方 release 下載並核對 sha256。網址與 sha256 在 `configs/weights_source.json`。
-- 生成式 AI：比賽期間使用 Claude Code [Anthropic2025] 協助撰寫程式、執行與整理實驗（見 [docs/innovation.md §5](docs/innovation.md#5-生成式-ai-的使用)）。
+- 生成式 AI：比賽期間使用 Claude Code [Anthropic2025] 協助撰寫程式、執行與整理實驗（見[生成式 AI 使用聲明](#生成式-ai-使用聲明)與 [docs/innovation.md §5](docs/innovation.md#5-生成式-ai-的使用)）。
 
 ## 資料放置
 
-所有資料、快取、模型與輸出都在一個根目錄 `AICUP_GO_ROOT`（預設 `<repo>/workdir`；結構只寫在 `configs/paths.json`，和比賽時的工作目錄相同）。程式不會寫入 repo，也拒絕寫進 symlink 的資料夾。
+所有資料、快取、模型與輸出都在一個根目錄 `AICUP_GO_ROOT`（結構只寫在 `configs/paths.json`，和比賽時的工作目錄相同）。預設值 `<repo>/workdir` **在 checkout 裡面**（已列入 `.gitignore`，不會被 commit）；要讓輸出完全不落在 repo 內，請把 `AICUP_GO_ROOT` 設到 repo 外。另外兩個可以在根目錄外的位置：Hugging Face 快取（`HF_HUB_CACHE`／`HF_HOME`；都沒設時是 `$AICUP_GO_ROOT/.hf_cache`）與 Phase 3 工作目錄 `T2P3_BASE`（預設 `$AICUP_GO_ROOT/t2p3_work`）。寫檔時拒絕寫進 symlink 的檔案或資料夾。
 
 ```
 $AICUP_GO_ROOT/
   data/raw/aicup2026_go_training_v1.1.tar.xz     official training set v1.1 (retrain only)
   data/tests_raw/{id1,id2,rank}.zip              official test files (retrain only; CSVs inside tests/)
-  data/proc/                                     moves.npy, offs.npy, meta.npz, test.pkl, val.pkl
+  data/proc/                                     moves.npy, offs.npy, meta.npz, test.pkl (test CSVs of BOTH tasks), val.pkl
   ext/strength_predict-artifacts/                team dataset HumanSL shards (team-restricted), or the regenerated ones + Leela Zero / SE weights (models/)
   ext/lz/                                        LZ35 parquet (team-restricted, or regenerated)
   ext/strength_predict_work/                     work dir of the feature regeneration (TEAM_FEATURES=generate)
@@ -76,8 +77,63 @@ $AICUP_GO_ROOT/
 ```
 
 - 官方資料（訓練集 v1.1 [AICUP2026Data] 與測試檔）只限本競賽使用，repo 不附資料。
+- `data/proc/test.pkl`（`aicup_go.prepare.test_bundle`）是兩個競賽共用的測試棋局包：**重建它除了 `rank_prediction_test_{public,private}.csv`，還需要競賽一的 8 個 `player_identification_{test,candidates,test2,candidates2}_{public,private}.csv`**（程式會讀這 10 個檔，缺一個就停止；測試快取與投票檔的棋局編號涵蓋全部這些棋局）。CPU 重現不需要重建：`test.pkl` 本身就在 `task2_reproduce` 的 67 個下載檔內（sha256 `6600800852cd…7fd69`，由 `reproduce.sh` 核對），所以不需要任何官方 CSV 或競賽一的檔。
 - 本隊私有資料集（訓練棋局的 HumanSL shard、LZ35、SE、m45 特徵、teacher 權重、`se_go.pt`）限競賽用途、不可公開或轉傳，不在 repo 內；由它衍生的快取與模型也比照辦理。
 - 這些特徵也可以從官方資料重新產生（產生程式在 `external/humansl/`、`external/strength_predict/`，需要 GPU 與公開的 KataGo／Leela Zero／SE 權重；見 [docs/reproduce.md b.5](docs/reproduce.md#b5-從官方資料重新產生本隊資料集的特徵不下載)）；有資料集權限時，直接下載仍是最快的作法。
+
+## 審查者入口
+
+### 1. 取得讀取權限
+
+| 需要 | 用途 | 取得方式 |
+|---|---|---|
+| GitHub 私有 repo `Howardleejhenhao/aicup2026-go-rank-prediction` 的讀取權限 | clone 本 repo | 由 repo 擁有者把審查者的 GitHub 帳號加為 collaborator（Read 即可）；請經競賽主辦單位或書面報告上的隊伍聯絡方式提出 |
+| Hugging Face 私有 model repo `StrengthPredict/aicup2026-go-models` 的讀取權限 | 下載 CPU 重現用的 67 個檔（`task2_reproduce`）與 34 個模型（`task2_models`） | 由本隊把審查者的 Hugging Face 帳號加入 `StrengthPredict` 組織（read）；之後 `huggingface-cli login`，或在環境變數設 `HF_TOKEN`（不要寫進任何檔案） |
+| （只有從零重新訓練才需要）本隊資料集 `StrengthPredict/strength_predict-artifacts`（dataset）的讀取權限 | 步驟 3、4、10 的上游輸入 | 同上；限競賽用途、不可轉傳 |
+
+### 2. CPU 逐位元組重現（最短路徑）
+
+- 需要：Linux／WSL2、Python 3.11、`numpy==2.3.5 "pandas>=2.3" huggingface_hub`、約 1 GB 磁碟；**不需要** GPU、官方資料原檔、競賽一的檔案或本隊資料集。
+- 下載 `task2_reproduce` 集合的 **67 個檔案**（約 0.74 GiB）；`scripts/reproduce.sh` 先核對這 67 個輸入的 sha256（`configs/sha256/task2_reproduce_inputs.sha256`），再跑組裝，最後核對 6 個輸出（`configs/sha256/task2_reproduce_outputs.sha256`）。CPU 約 20 秒、< 1 GB 記憶體。
+- 成功標準：最後一行是
+  `REPRO_TASK2_OK sha256 be2644fd534f0fad73a938a0611e226debb1c74cd3601c32ce44726745421187`，
+  也就是上傳檔 `submission_rank_bag14_tabfam2_half.csv` 的 SHA-256（`configs/task2_final.json` 的 `expected.sha256`）。
+- 2026-11-27 驗證：從 Hugging Face 下載到全新的空目錄後執行，67 個輸入 sha256 全對、上傳檔逐位元組相同。指令見下方[快速開始](#快速開始)；細節見 [docs/reproduce.md (a)](docs/reproduce.md#a-下載權重逐位元組重現)。
+
+### 3. 重要模組的輸入／輸出
+
+路徑都相對於 `AICUP_GO_ROOT`；「步驟」是 `scripts/retrain.sh` 的編號。CPU 重現只跑最後兩列。
+
+| 階段 | 入口 | 主要輸入 | 主要輸出 | 資源 |
+|---|---|---|---|---|
+| 資料處理（步驟 1） | `python -m aicup_go.prepare.train_arrays` | `data/raw/training/train_{D,C,B,A,1D..6D}.csv`（官方訓練集 v1.1） | `data/proc/{moves.npy, offs.npy, meta.npz, stats.json}` | CPU |
+| 資料處理（步驟 1） | `python -m aicup_go.prepare.test_bundle` | `data/tests/rank_prediction_test_{public,private}.csv` **＋競賽一的 8 個** `player_identification_*.csv` | `data/proc/test.pkl` | CPU |
+| 資料處理（步驟 1） | `python -m aicup_go.prepare.val_split` | `data/proc/meta.npz` | `data/proc/val.pkl`（800 位驗證棋手） | CPU |
+| 資料處理（步驟 2） | `python -m aicup_go.prepare.shape_codes {train,test}`、`python -m aicup_go.prepare.move_caches …` | `data/proc/*` | `runs/HSL3/extra_{train,test}.npz`、`runs/HSL3/cache/{nh_own,nh_opp,nht_opp}_*.npy` | CPU |
+| 資料處理（步驟 3） | `python -m external.leelazero.build_lz_features` | `ext/lz/{games_meta,v2_f35,v2_f35_opponent}.parquet`（本隊資料集，或 `TEAM_FEATURES=generate` 重新產生）、`nh_*` 快取 | `runs/HSL3/cache/{lz_own,lz_opp,lzt_own,lzt_opp}.npy`、`lz_stats.npz` | CPU、大量 RAM |
+| 訓練（步驟 4） | `bash train/rank_phase3/run_phase3.sh` | `$T2P3_BASE/hf/`（本隊資料集的 HumanSL shard、LZ35、m45、SE、`runs/opponent_{a1,sel}`）、KataGo v1.18.2＋HumanSL 模型 | `runs/T2P3/deliverables/{oof_probs_v3,test_probs_v3}.npz`、`runs/T2P3/cache/{val_questions_200k,test_questions}.npz` | GPU，約 41 GB 磁碟 |
+| 訓練（步驟 5a、5b） | `python -m train.rank_identifier_votes.run_family FAM` | `nh_*` 快取、`configs/task2_identifiers.json`（LZ 家族另讀 `lz*`；vw 另讀偽標籤） | `runs/T2X/<prefix>_f<k>.pt`、`runs/T2X/<FAM>_{train,ownchk,test}_f<k>.npz`（投票檔） | GPU |
+| 訓練（步驟 6） | `python -m train.rank_identifier_votes.pseudo_labels` | vn、vm、vp 的投票檔 | `runs/T2X/pseudo_nmp.npz` | CPU |
+| 訓練（步驟 7） | `python -m train.rank_stack_lgbm.stack NAME` | 投票檔、Phase 3 輸出、`configs/task2_stacks.json` | `runs/T2S/NAME/{oof.npz, test_probs.npz, summary.json}`（14 個） | CPU |
+| 訓練（步驟 8、9） | `python -m train.rank_stack_lgbm.export_features`、`python -m train.rank_tabicl.member` | 同上；TabICL checkpoint；`configs/task2_tabicl.json` | `runs/T2TAB/feat_{vuwx,vnmp}.npz`；`runs/T2S/<member>/{oof,test_probs}.npz`（17 個） | GPU |
+| 訓練（步驟 10） | `external.humansl.build_cache`、`train.twin_prior.trank_cache`、`train.hsl3_identifier.embed`、`train.twin_prior.twin_search` | HumanSL shard（本隊資料集或重新產生）、`runs/HSL3/out/{m10_rw05,m4_s3L224,m13_s21}.pt` | `runs/T2X/twin/twin_h3.npz` | GPU |
+| 推論（步驟 11） | `python -m inference.task2.tab_families` | 17 個 TabICL 成員的 `runs/T2S/<member>/` | `runs/T2S/{tabfam2_vuwx,tabfam2_vnmp}/` | CPU |
+| 推論（步驟 11） | `python -m inference.task2.assemble_submission` | 28 個 base（`configs/task2_final.json`）、`data/proc/{meta.npz,test.pkl}`、`runs/T2P3/cache/val_questions_200k.npz`、`runs/HSL3/out/m9_nohsl.npz`、`runs/T2X/twin/twin_h3.npz` | `runs/T2S/<tag>/submission_rank_<tag>.csv`（800 列）、`cv.json`、`test_probs.npz` | CPU，約 20 秒 |
+
+各資料夾 README 與 [docs/data_processing.md](docs/data_processing.md)、[docs/upstream.md](docs/upstream.md) 有每個檔案的欄位與產生指令。
+
+### 重新訓練的缺口
+
+從官方資料從零重新訓練（`scripts/retrain.sh`）**不會**逐位元組等於上傳檔（GPU 與多執行緒 LightGBM 不可逐位元組重現），而且下列步驟目前不能只靠官方資料與本 repo 完成：
+
+| 缺口 | 影響的步驟 | 現況與替代作法 |
+|---|---|---|
+| Phase 2 的兩組 LightGBM `runs/opponent_a1`、`runs/opponent_sel`（Phase 3 的輸入）：**產生程式不在我們的備份裡** | 4（Phase 3） | 只能從本隊私有資料集下載（[docs/reproduce.md b.5](docs/reproduce.md#b5-從官方資料重新產生本隊資料集的特徵不下載)）；Phase 3 的輸出已在 CPU 重現集合內 |
+| 其他本隊資料集輸入（HumanSL shard、LZ35、m45、SE） | 3、4、10 | 有產生程式（`TEAM_FEATURES=generate`），需數百 GPU 小時；Leela Zero／SE 部分沒有在真實權重上驗證 |
+| 分身搜尋用的 3 個 HSL3 模型（競賽一訓練）：訓練指令是**從 checkpoint 內存參數推定**的，沒有重跑 | 10 | 直接用 Hugging Face 上的權重（`--set task2_models`）；推定指令見 [docs/upstream.md §4](docs/upstream.md#4-分身先驗步驟-10) |
+| 9 個辨識 checkpoint 沒有保留：`idb_f0`、`idc_f0`、`idc_f1`、`idd_f0..2`、`ide_f0..2` | 5a、7 | 依 `configs/task2_identifiers.json` 的相同設定重練（結果不會相同）；比賽時的輸出已固定在 CPU 重現集合的 28 個 base 內 |
+
+完整清單見 [docs/reproduce.md b.3](docs/reproduce.md#b3-重新訓練的結果與限制)。
 
 ## 快速開始
 
@@ -216,6 +272,14 @@ opponent identifiers (11 families, 40 fold models; game-fold cross-fitting)
 3. **LZ35 每盤向量零初始化注入每手 Transformer**：留出棋局第一名 0.4592 → 0.4865、單組堆疊 0.7975 → 0.8041。
 4. **分身修正與段位先驗**：clean val s3 0.7883 → 先驗 0.7908 → 4 堆疊平均 0.7930 → 分身 0.7956。
 5. **TabICL 當堆疊層基學習器**：OOF 0.7952 對 LightGBM 0.7925。
+
+## 生成式 AI 使用聲明
+
+- 工具：Claude Code [Anthropic2025]（Anthropic 的程式助理）。比賽期間與賽後整理本 repo 時都有使用。
+- 用途：撰寫與重構程式、排程與監看實驗、整理實驗紀錄、撰寫本 repo 的文件；2026-12 的 repo 整理（授權與重現說明、`.gitignore` 等）也由 Claude Code 依合規檢查清單執行。
+- 沒有用在：預測流程本身。repo 的程式不呼叫任何生成式 AI 模型或 API；所有預測都來自上面列出的模型（對手辨識、Phase 3、LightGBM、TabICL）與規則。
+- 檢查方式（repo 內可重跑）：上傳檔由下載的中間檔逐位元組重現（sha256 `be2644fd…21187`，2026-11-27）；重構後的程式與比賽時程式的 19 個等價測試全部相同（`tests/equivalence/`，2026-11-27）；smoke test 27／27 通過；選版一律依自己的驗證分數（[docs/experiments.md](docs/experiments.md)）。
+- 隊員人工審查的分工與範圍沒有逐項紀錄，由書面報告補充；細節見 [docs/innovation.md §5](docs/innovation.md#5-生成式-ai-的使用)。
 
 ## 參考文獻
 
