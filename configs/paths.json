@@ -1,5 +1,5 @@
 {
-  "_comment": "Data layout below AICUP_GO_ROOT (one root for data, caches, models and outputs; the code never writes into the repository). Read by aicup_go.paths.path(key, **fields). The layout is the one of the competition work directory, so saved intermediates can be dropped in unchanged.",
+  "_comment": "Data layout below AICUP_GO_ROOT (one root for data, caches, models and outputs; pipeline outputs go below this root unless HF_HUB_CACHE / HF_HOME or T2P3_BASE point elsewhere; the default root <repo>/workdir is inside the checkout and git-ignored, set AICUP_GO_ROOT to move it out). Read by aicup_go.paths.path(key, **fields). The layout is the one of the competition work directory, so saved intermediates can be dropped in unchanged.",
   "train_csv_dir": "data/raw/training",
   "train_archive": "data/raw/aicup2026_go_training_v1.1.tar.xz",
   "tests_zip_dir": "data/tests_raw",

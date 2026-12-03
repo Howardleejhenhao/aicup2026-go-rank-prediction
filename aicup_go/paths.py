@@ -1,6 +1,7 @@
 """Code and data locations.
 
-* Code: this repository (``REPO``).  Nothing is ever written into it.
+* Code: this repository (``REPO``).  Pipeline outputs go below ``AICUP_GO_ROOT``; its default ``<repo>/workdir`` is inside the
+  checkout (git-ignored), so set ``AICUP_GO_ROOT`` to keep the outputs outside the repository.
 * Data: one root directory, the environment variable ``AICUP_GO_ROOT`` (default ``<repo>/workdir``).  Every input, cache, model and
   output lives below it, in the layout of ``configs/paths.json``.
 

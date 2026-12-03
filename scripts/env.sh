@@ -1,13 +1,14 @@
 # Common environment of every script (source it).  One root for all data: AICUP_GO_ROOT (default <repo>/workdir).
-#   REPO           this repository (code only; nothing is written here)
+#   REPO           this repository (code; with the default AICUP_GO_ROOT the outputs go to $REPO/workdir, which is git-ignored)
 #   AICUP_GO_ROOT  data, caches, models and outputs (layout: configs/paths.json)
 #   PY             Python interpreter of the environment of requirements.txt (default python3)
-#   NPROC          processes of the multiprocessing steps (default: all cores)
+#   NPROC          processes of the multiprocessing steps (default: all cores; nproc, else getconf _NPROCESSORS_ONLN, else 1)
+# Tested on Linux / WSL2 (GNU coreutils: nproc, sha256sum, tar -J).
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; export REPO
 export AICUP_GO_ROOT="${AICUP_GO_ROOT:-$REPO/workdir}"
 export PYTHONPATH="$REPO${PYTHONPATH:+:$PYTHONPATH}" PYTHONUNBUFFERED=1
 PY="${PY:-python3}"; export PY
-export NPROC="${NPROC:-$(nproc)}"
+export NPROC="${NPROC:-$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)}"
 mkdir -p "$AICUP_GO_ROOT"
 log() { echo "$(date -u +%H:%M:%S) $*"; }
 # cfg FILE EXPR : evaluate a Python expression on configs/FILE (parsed JSON as d); lists are printed space-separated
