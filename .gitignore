@@ -14,3 +14,8 @@ workdir/
 __pycache__/
 *.pyc
 .pytest_cache/
+# local environments, secrets and OS files
+.venv/
+.env
+.env.*
+.DS_Store
