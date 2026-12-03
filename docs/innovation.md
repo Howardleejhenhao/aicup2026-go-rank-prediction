@@ -51,12 +51,19 @@
 
 | 外部資源 | 有沒有修改 | 說明 |
 |---|---|---|
-| KataGo 引擎與 HumanSL 模型 | 沒有修改程式或權重 | 只在 Phase 3 以 analysis engine 補標 2,496 盤測試棋局；分身模型讀的訓練棋局 HumanSL shard 來自本隊私有資料集 |
-| Leela Zero 網路 | 沒有直接使用 | 只用資料集中算好的每盤統計 |
+| KataGo 引擎 v1.18.2（程式 MIT）與 HumanSL 模型 `b18c384nbt-humanv0`（v1.15.0；權重依 https://katagotraining.org/network_license/ ） | 沒有修改程式或權重 | 直接：只在 Phase 3 以 analysis engine 補標 2,496 盤測試棋局。間接：分身模型與 Phase 3 讀的訓練棋局 HumanSL shard 是本隊私有資料集的存檔特徵 |
+| Leela Zero 網路：LZ35（35 個）與 m45 另加的 10 個（程式 GPL-3.0-or-later；權重授權未核驗） | 比賽流程沒有直接使用 | 間接：只用資料集中算好的每盤統計（`v2_f35`、`v2_f35_opponent`、`v2_m45_snapshot`）。重新產生的程式 `external/strength_predict/strength_predict/lz_policy.py` 依 Leela Zero `src/Network.cpp` 的權重格式與前向計算以 PyTorch 重寫（沒有逐字複製） |
+| GoAIRatings（MIT） | 沒有修改 | 只引用排行榜的分組與名稱，用來挑選 45 個 teacher |
+| Strength Estimator `se_go.pt`（權重授權未核驗） | 沒有修改 | 間接：只經 Phase 3 的 `se.parquet`（74 維） |
+| 競賽一的 3 個 HSL3 模型（本隊訓練，放在 Hugging Face `task2_models`） | 沒有修改、沒有重訓 | 分身搜尋的嵌入 |
 | Muon | 自行重寫 | 參數分工、q／k／v 拆分、權重衰減換算、雙最佳化器包裝（§1.2） |
-| TabICL | 沒有修改模型 | 自訂 context 抽樣、bagging；試過官方的微調介面但沒採用 |
+| TabICL 2.2.0（程式 BSD-3-Clause）與 checkpoint `tabicl-classifier-v2-20260212` | 沒有修改模型 | 自訂 context 抽樣、bagging；試過官方的微調介面但沒採用 |
 | Phase 3 程式 | 兩支改成低記憶體版（`train/rank_phase3/patched/`，為了在 Colab L4 上跑並輸出各家族 OOF） | 其餘只改路徑（`train/rank_phase3/README.md`） |
 
 ## 5. 生成式 AI 的使用
 
-- 比賽期間大量使用 Claude Code [Anthropic2025]：撰寫程式、排程與監看實驗、整理實驗紀錄、整理本程式庫與文件。實驗設計、數字與取捨都有紀錄可查。具體分工與人工審核方式：待查（由報告補充）。
+- 工具：Claude Code [Anthropic2025]。比賽期間大量使用，賽後整理本程式庫時也使用。
+- 它做了什麼：撰寫與重構程式（包括把比賽時的腳本整理成本 repo 的模組）、排程與監看實驗、整理實驗紀錄與數字、撰寫本 repo 的文件；2026-12 依合規檢查清單整理文件（授權、重現說明、`.gitignore`）也由它執行。
+- 它沒有做的：不在預測流程內。repo 的程式不呼叫任何生成式 AI 模型或 API，預測只來自本文列出的模型與規則；選版依自己的驗證分數（[experiments.md](experiments.md)），數字都有實驗紀錄可查。
+- 怎麼檢查：用可重跑的客觀檢查確認 AI 寫的程式——上傳檔由下載的中間檔逐位元組重現（sha256 `be2644fd…21187`，2026-11-27）、重構前後 19 個等價測試全部相同（`tests/equivalence/`）、smoke test 27／27 通過（[reproduce.md](reproduce.md)）。
+- 隊員人工審查的分工與範圍沒有逐項紀錄：待查（由書面報告補充）。README 的「生成式 AI 使用聲明」與本節一致。

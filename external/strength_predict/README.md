@@ -30,7 +30,7 @@
 | `assets/assets.json` | 原清單，留 `se_go.pt` 與官方資料的 sha256 | |
 | `docs/features.md` | 原文件，刪掉 §4（`train` 的輸入維度） | 標注、23 個統計量、74 個 SE 特徵的定義 |
 | `tests/` | 原測試，刪掉訓練／評估／預測的部分；`test_opponent_cache.py` 是我們加的 | CPU、合成資料 |
-| `third_party/README.md`、`third_party/licenses/GPL-3.0-or-later.txt` | 原文件，未改 | `lz_policy.py` 依 Leela Zero（GPL-3.0-or-later）的網路格式與前向計算重寫；SE 權重的出處 |
+| `third_party/README.md`、`third_party/licenses/GPL-3.0-or-later.txt` | 原文件，未改（sha256 釘在 `SHA256SUMS_original.txt`，所以更新的授權資訊寫在本 README 的[第三方授權補充](#第三方授權補充2026-12)） | `lz_policy.py` 依 Leela Zero（GPL-3.0-or-later）的網路格式與前向計算重寫；SE 權重的出處 |
 | `opponent_cache.py` | **我們寫的** | 對手方特徵用：把 `games_meta.parquet` 的 `color` 取反，其餘不變 |
 | `regenerate.sh` | **我們寫的** | 依序執行全部步驟，輸出到 `ext/lz/` 與 Phase 3 的目錄 |
 | `SHA256SUMS_original.txt` | | 複製進來的原檔（改動前）的 sha256 |
@@ -70,8 +70,8 @@ python -m strength_predict.se_features --se-dir $W/se_allpos --meta $W/cache/gam
 
 | 權重 | 來源 | 核對 |
 |---|---|---|
-| 45 個 Leela Zero 網路（base35 + extra10）[LeelaZero] | `assets fetch` 從 zero.sjeng.org 下載；分組與名稱來自 GoAIRatings 排行榜 | sha256 在 `assets/teachers.json`（下表只列前幾碼）。權重沒有明確的授權條款，本 repo 不附權重 |
-| `se_go.pt`（Strength Estimator）[Chen2025SE] | 論文專案頁 `https://rlg.iis.sinica.edu.tw/papers/strength-estimator/assets/models/go.tar.gz` 裡的 `se_go.pt`（`assets fetch --only se` 自動取出） | sha256 `95fc295137b1fd09a0ec4d5cc79ed888f8c12d0ba6a77fea58b24efc3f418126`、97,033,576 B。下載頁沒有寫授權；它是不是 [Kuboki2025] 用的 r∞ 版本：待查 |
+| 45 個 Leela Zero 網路（base35 + extra10）[LeelaZero] | `assets fetch` 從 zero.sjeng.org 下載；分組與名稱來自 GoAIRatings 排行榜 | sha256 在 `assets/teachers.json`（下表只列前幾碼）。權重**授權未核驗**，本 repo 不附權重 |
+| `se_go.pt`（Strength Estimator）[Chen2025SE] | 論文專案頁 `https://rlg.iis.sinica.edu.tw/papers/strength-estimator/assets/models/go.tar.gz` 裡的 `se_go.pt`（`assets fetch --only se` 自動取出） | sha256 `95fc295137b1fd09a0ec4d5cc79ed888f8c12d0ba6a77fea58b24efc3f418126`、97,033,576 B。權重**授權未核驗**（下載頁沒有寫授權）；它是不是 [Kuboki2025] 用的 r∞ 版本：待查 |
 
 | # | id（欄名） | 集合 | GoAIRatings 分組 | 名稱 | 網路 hash（zero.sjeng.org 檔名，前 16 碼） | `.gz` sha256（前 12 碼） | 推論精度 |
 |---|---|---|---|---|---|---|---|
@@ -131,6 +131,17 @@ python -m strength_predict.se_features --se-dir $W/se_allpos --meta $W/cache/gam
 | 對手方的定義 | 本隊資料集的 `v2_f35_opponent.parquet`：1,010,000 盤的 `nply` 100% 等於「另一個顏色的手數」，欄名與 `v2_f35.parquet` 相同；`opponent_cache.py` 依此重建 |
 | m45 snapshot 的棋局 | 上面的規則和 Phase 3 存下的 `has_m45.npy`（1,010,000 盤）逐盤相同，共 356,912 盤 |
 | `annotate`／`aggregate`／`se_score` 對真實權重 | **沒有驗證**：備份裡沒有 Leela Zero 權重與 `se_go.pt`，這次也不能連網下載。原程式庫的紀錄（真實權重、真實資料小量比對）：`annotate --set base35` CPU FP32 與原實驗 GPU FP32 最大絕對差 7.1e-6；`aggregate` 在 160 盤（35 teacher）與 128 盤（45 teacher snapshot）真實標注上與實驗用特徵檔逐位元組相同；`se_score` CPU float 與原實驗 GPU half 最大絕對差 0.0195（相關 0.999998）；extra10 的 FP16 路徑在原程式庫也沒有和原 snapshot 比對過 |
+
+## 第三方授權補充（2026-12）
+
+`third_party/README.md` 是複製進來的原檔（sha256 釘在 `SHA256SUMS_original.txt`，保持逐位元組相同），下表補上它沒有寫或已過時的部分；兩者不一致時以本表為準。全 repo 的外部模型總表在 [docs/models.md](../../docs/models.md)。
+
+| 元件 | 上游與版本 | 程式授權 | 權重／資料授權 | 本 repo 的實際使用 |
+|---|---|---|---|---|
+| Leela Zero（`leela-zero/leela-zero`，`src/Network.cpp`） | https://github.com/leela-zero/leela-zero | GPL-3.0-or-later（全文 `third_party/licenses/GPL-3.0-or-later.txt`） | — | `strength_predict/lz_policy.py` 以 PyTorch 重寫其權重檔格式與前向計算（沒有逐字複製上游檔案）。`lz_policy.py` 的 sha256 釘在 `SHA256SUMS_original.txt`，所以檔頭沒有加註，出處與授權記在這裡 |
+| Leela Zero 網路 base35（35 個）＋ extra10（m45 另加的 10 個：`LZ 098`、`LZ 111`、`LZ 122`、`LZ 127`、`LZ 143`、`LZ bjiyxo 15b-195-184k quantized`、`LZ ELF v0`、`LZ 206`、`LZ17 234`、`LZ17 263`） | https://zero.sjeng.org/（網路 hash 與 `.gz` sha256 見 `assets/teachers.json`） | — | **授權未核驗** | 比賽的最終版只讀本隊資料集中算好的特徵（間接）；`regenerate.sh` 重新產生時直接執行 |
+| GoAIRatings（`breakwa11/GoAIRatings`） | https://github.com/breakwa11/GoAIRatings | MIT | — | 只引用排行榜的分組與名稱（`assets/teachers.json`） |
+| Strength Estimator `se_go.pt`（Chen, Shih & Wu, ICLR 2025） | https://rlg.iis.sinica.edu.tw/papers/strength-estimator/（`go.tar.gz`，sha256 見 `assets/assets.json`） | — | **授權未核驗** | 最終版只讀算好的 `se.parquet`（間接）；`se_score.py` 重新產生時直接執行 |
 
 ## 改動紀錄（相對於原檔；原檔 sha256 在 `SHA256SUMS_original.txt`）
 

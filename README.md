@@ -243,10 +243,12 @@ opponent identifiers (11 families, 40 fold models; game-fold cross-fitting)
 | 資源 | 用途 | 是否修改 |
 |---|---|---|
 | 官方訓練集 v1.1 與測試檔 [AICUP2026Data] | 全部 | 只做格式轉換，未刪改棋譜 |
-| KataGo v1.18.2 [Wu2019; KataGo2026] ＋ HumanSL `b18c384nbt-humanv0`（v1.15.0）[KataGo2024] | Phase 3 補標；訓練棋局 HumanSL shard（分身模型的輸入） | 未修改，只以 analysis engine 查詢 |
-| Leela Zero 網路 35 個（LZ35）＋ m45 [LeelaZero] | 只用算好的每盤統計 | 未直接執行 |
-| Strength Estimator `se_go.pt` [Chen2025SE] | 經 Phase 3 的 SE 特徵 | 未修改 |
-| TabICL 2.2.0 checkpoint `tabicl-classifier-v2-20260212` [Qu2025; Qu2026] | 17 個堆疊層成員 | 未修改；未微調 |
+| KataGo v1.18.2 [Wu2019; KataGo2026] ＋ HumanSL `b18c384nbt-humanv0`（v1.15.0；權重依 KataGo network license）[KataGo2024] | Phase 3 補標；訓練棋局 HumanSL shard（分身模型的輸入） | 未修改，只以 analysis engine 查詢 |
+| Leela Zero 網路 35 個（LZ35）＋ m45 另加的 10 個 [LeelaZero]（程式 GPL-3.0-or-later；權重授權未核驗） | 只用本隊資料集中算好的每盤統計 | 比賽流程未直接執行；重新產生時用 `lz_policy.py`（PyTorch 重寫的前向計算） |
+| GoAIRatings（MIT） | 挑選 45 個 Leela Zero teacher 的分組與名稱 | 只引用短表列 |
+| Strength Estimator `se_go.pt` [Chen2025SE]（權重授權未核驗） | 經 Phase 3 的 SE 特徵 | 未修改 |
+| 競賽一的 3 個 HSL3 模型 `m10_rw05`、`m4_s3L224`、`m13_s21`（本隊訓練） | 分身搜尋的嵌入 | 未修改；本競賽沒有重訓 |
+| TabICL 2.2.0（BSD-3-Clause）checkpoint `tabicl-classifier-v2-20260212` [Qu2025; Qu2026] | 17 個堆疊層成員 | 未修改；未微調 |
 | Muon [Jordan2024] | 辨識模型最佳化 | 依方法自行重寫 |
 | LightGBM、XGBoost、CatBoost、PyTorch、NumPy、pandas、scikit-learn、Numba [Ke2017; Chen2016; Prokhorenkova2018; Paszke2019; Harris2020; McKinney2010; Pedregosa2011; Lam2015] | 訓練與資料處理 | 未修改 |
 | Google Colab [GoogleColab]、Hugging Face Hub [HFHub] | 算力；權重與 checkpoint 下載 | — |
